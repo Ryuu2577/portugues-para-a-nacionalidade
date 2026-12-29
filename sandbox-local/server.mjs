@@ -9,8 +9,8 @@ const host='127.0.0.1', port=8787, origin='http://127.0.0.1:8787';
 const client=process.env.PAYPAL_SANDBOX_CLIENT_ID, secret=process.env.PAYPAL_SANDBOX_CLIENT_SECRET;
 const enabled=Boolean(client&&secret), api='https://api-m.sandbox.paypal.com';
 const orders=new Map();
-const pages=new Set(['index','lingua','historia','geografia','cidadania','cultura','compreensao','personalizado','teste','resultados','progresso','premium'].map(x=>x+'.html'));
-const assets=new Set(['style.css','app.js','theme.js','paypal.js','background.png']);
+const pages=new Set(['index','lingua','historia','geografia','cidadania','cultura','compreensao','personalizado','teste','resultados','progresso','premium','conta'].map(x=>x+'.html'));
+const assets=new Set(['style.css','app.js','theme.js','paypal.js','background.png','account.js']);
 async function paypal(method, route, payload, token, requestId) {
   const res=await fetch(api+route,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(requestId?{'PayPal-Request-Id':requestId}:{})},body:payload===undefined?undefined:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
   if(!res.ok) throw new Error('Resposta do PayPal Sandbox: '+res.status);
