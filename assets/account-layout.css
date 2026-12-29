@@ -181,3 +181,21 @@ body[data-page="account"] .header-inner nav { gap: 8px; }
     .account-form-wrap { padding: 20px 14px; }
     #account-panel .account-tabs button { font-size: 12px; padding: 8px 4px; }
 }
+
+#account-panel button.text-button {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--green) !important;
+    display: block;
+    width: 100%;
+    margin: 18px auto 0;
+    padding: 8px;
+    text-align: center;
+    font-size: 13px;
+    border-radius: 0;
+}
+
+#account-panel button.text-button:hover {
+    text-decoration: underline;
+}
