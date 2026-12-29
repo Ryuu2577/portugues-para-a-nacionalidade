@@ -8,16 +8,6 @@
 @media(max-width:850px){.header-inner{gap:12px}.theme-toggle{order:1}nav{order:2;width:100%;margin:0;border-top:1px solid var(--border);padding-top:10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:32px 26px}.overview{grid-template-columns:1fr}.overview .actions{justify-content:flex-start}.premium-grid{grid-template-columns:1fr}}
 @media(max-width:500px){main{padding:22px 14px 40px}.header-inner{padding:13px 14px}nav{gap:2px;justify-content:space-between}nav a{font-size:12px;padding:7px 5px}.theme-toggle{font-size:12px;padding:8px;min-height:36px}.brand strong{font-size:15px}.brand-mark{width:36px;height:36px}.hero{padding:25px 20px;background-image:linear-gradient(90deg,#103425ed,#103425a8),url("background.png")}.hero h1{font-size:36px}.grid{grid-template-columns:1fr}.card{padding:18px}.stat{padding:12px 10px}.stat strong{font-size:23px}.stat small{font-size:11px}.actions{gap:8px}.footer-inner{padding:16px 14px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
-button:not(.answer), .btn {
-    border-radius: 999px;
-    background-clip: padding-box;
-    overflow: hidden;
-    padding: 12px 22px;
-}
-
-button:not(.answer):not(.secondary):not(.theme-toggle):not(.paypal-button),
-.btn:not(.secondary) {
-    background: linear-gradient(110deg, #087740, #b82237);
-    border: none;
-    color: #ffffff;
-}
+button:not(.answer), .btn{border-radius:999px;background-clip:padding-box;overflow:hidden;padding:12px 22px}
+button:not(.answer):not(.secondary):not(.theme-toggle):not(.paypal-button),.btn:not(.secondary){background:linear-gradient(110deg,#087740,#b82237);border:none;color:#fff}
+.account-main{max-width:740px}.account-panel form{display:grid;gap:12px}.account-panel label{margin:0}.account-panel input[type=email],.account-panel input[type=password]{display:block;width:100%;padding:12px;margin-top:6px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}.account-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.account-tabs button[aria-pressed=true]{border:2px solid var(--green)}.account-panel .text-button{background:none;color:var(--green);border:0;padding:5px 0;justify-content:flex-start}.account-panel .notice{overflow-wrap:anywhere}.account-panel #member-email{overflow-wrap:anywhere}.account-panel button{align-self:start}.account-panel .status-active{color:var(--green);font-weight:700}@media(max-width:500px){.account-tabs button{font-size:12px;padding:8px 10px}.header-inner nav{justify-content:flex-start;gap:4px}.header-inner nav a{padding:7px 8px}.theme-toggle{padding:8px 12px}.account-panel{padding:16px}}
