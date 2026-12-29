@@ -1,6 +1,9 @@
-Atualização visual da página de conta — v0.6.1
-1. Substitui conta.html na raiz do repositório.
-2. Carrega account-layout.css na pasta assets já existente.
-3. Faz commit em main e aguarda pelo GitHub Pages. Atualiza a página.
-Não substituir app.js, account.js, style.css ou qualquer outro ficheiro. Não carregar a pasta assets inteira.
-O ficheiro novo de CSS é independente e tem um URL versionado. Não altera a autenticação nem a base de dados.
+Português para a Nacionalidade — atualização 0.7 Sandbox
+1. Substituir premium.html na raiz do repositório.
+2. Adicionar assets/sandbox-checkout.js à pasta assets existente.
+3. Fazer commit na branch main e aguardar o deployment. Não alterar outros ficheiros.
+4. Iniciar sessão com a conta de teste (a mesma cujo UID foi configurado na Edge Function).
+5. Abrir premium.html e clicar PayPal · testar 19,99 €. Usar só conta pessoal de teste de PayPal Sandbox, não uma conta real.
+6. Confirmar o registo em Table Editor > paypal_sandbox_orders; status completed e capture_id preenchido.
+A função paypal-checkout e as duas credenciais PayPal Sandbox devem estar já configuradas em Supabase. Nenhuma compra real ou ativação de acesso real: o resultado é guardado separadamente.
+A conta, as perguntas, os ficheiros app.js/account.js e as correções de layout mantêm-se.
