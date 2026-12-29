@@ -34,6 +34,24 @@
     if(error) throw error;
     return data?.is_premium === true;
   };
+  // Sandbox eligibility and entitlement are checked by the existing authenticated Edge Function.
+  // Never infer membership from browser data or grant real access from Sandbox purchases.
+  async function sandboxMembership(user){
+    if(location.origin!=='https://ryuu2577.github.io')return false;
+    const {data,error}=await client.auth.getSession();
+    if(error||!data.session?.access_token||data.session.user?.id!==user.id)
+      throw new Error('Sessão inválida');
+    const response=await fetch(PROJECT_URL+'/functions/v1/paypal-checkout',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+data.session.access_token,apikey:PUBLISHABLE_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({action:'status'}),
+      signal:AbortSignal.timeout(15000)
+    });
+    if(!response.ok)throw new Error('Estado Sandbox indisponível');
+    const payload=await response.json();
+    if(payload.sandbox!==true)throw new Error('Resposta Sandbox inválida');
+    return payload.allowed===true&&payload.active===true;
+  }
   function renderForm(next='login'){
     mode=next;
     const signup=mode==='signup', reset=mode==='reset';
@@ -95,14 +113,35 @@
     if(error||!data.user){if(account)setStatus('Não foi possível validar a sessão. Atualiza a página ou volta a iniciar sessão.');else premium.textContent='Não foi possível validar a sessão.';return;}
     const user=data.user;
     if(account){setStatus('Sessão iniciada.');renderAccount(user);}else{premium.textContent='Sessão iniciada. A consultar estado Premium…';}
-    try{
-      const active=await membership(user);if(stamp!==epoch)return;
-      const target=account?panel.querySelector('#member-status'):premium;
-      if(!target)return;
-      target.textContent=active?'Premium ativo — acesso vitalício registado.':'Plano gratuito — ainda não tens Premium.';
-      if(active)target.classList.add('status-active');
-      if(!account){const a=document.createElement('a');a.href='conta.html';a.textContent=' · A minha conta';target.append(a);}
-    }catch{if(stamp!==epoch)return;const t=account?panel.querySelector('#member-status'):premium;if(t)t.textContent='Não foi possível consultar o estado Premium. Tenta novamente mais tarde.';}
+    const [realResult,sandboxResult]=await Promise.allSettled([membership(user),sandboxMembership(user)]);
+    if(stamp!==epoch)return;
+    const target=account?panel.querySelector('#member-status'):premium;
+    if(!target)return;
+    const real=realResult.status==='fulfilled'&&realResult.value===true;
+    const sandbox=sandboxResult.status==='fulfilled'&&sandboxResult.value===true;
+    const realKnown=realResult.status==='fulfilled', testKnown=sandboxResult.status==='fulfilled';
+    let headline, detail;
+    if(real&&sandbox){
+      headline='Premium ativo — acesso vitalício registado.';
+      detail='Premium de teste ativo — pagamento Sandbox confirmado.';
+    }else if(real){
+      headline='Premium ativo — acesso vitalício registado.';
+      detail=testKnown?'':'Estado de teste temporariamente indisponível.';
+    }else if(sandbox){
+      headline='Premium de teste ativo — pagamento Sandbox confirmado.';
+      detail=realKnown?'Plano real: gratuito. Nenhum dinheiro real foi cobrado.':'Não foi possível consultar a adesão real.';
+    }else if(realKnown&&testKnown){
+      headline='Plano gratuito — ainda não tens Premium.';
+      detail='';
+    }else{
+      headline=realKnown?'Plano real: gratuito.':'Não foi possível consultar a adesão real.';
+      detail=testKnown?'':'Não foi possível consultar o estado de teste. Atualiza a página.';
+    }
+    target.textContent=headline;
+    target.classList.toggle('status-active',real||sandbox);
+    if(detail){const p=document.createElement('p');p.className='muted';p.style.margin='6px 0 0';p.textContent=detail;target.append(p);}
+    if(!account){const a=document.createElement('a');a.href='conta.html';a.textContent=' · A minha conta';target.append(a);}
+
   }
   client.auth.onAuthStateChange((event,session)=>{
     if(event==='PASSWORD_RECOVERY')recovery=true;
