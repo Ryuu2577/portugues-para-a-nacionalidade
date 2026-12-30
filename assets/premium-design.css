@@ -1,0 +1,58 @@
+/* Identidade original em verde e vermelho; utiliza as variáveis dos temas existentes. */
+.header-inner nav a[href="premium.html"]{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+  border-radius:999px;padding:8px 14px;color:#fff;
+  background:linear-gradient(112deg,#096c3d 0%,#235f42 41%,#ae263c 100%);
+  border:1px solid #ffffff26;
+  box-shadow:0 2px 9px #0f7d4330;font-weight:750;
+}
+.header-inner nav a[href="premium.html"]:hover{filter:brightness(1.13);color:#fff}
+.header-inner nav a[href="premium.html"][aria-current="page"]{color:#fff;border-color:#ffffff75;box-shadow:0 0 0 2px #24844b44}
+.header-inner nav a[href="premium.html"]:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+body[data-page="home"] .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.premium-main .premium-intro h1{margin-bottom:4px}
+.premium-main .premium-intro p{color:var(--muted);margin:0 0 18px}
+.premium-main .plan-grid{align-items:stretch}
+.premium-main .plan-card{display:flex;flex-direction:column;position:relative;padding:26px}
+.premium-main .plan-card h2{margin:0 0 8px}
+.premium-main .premium-plan{border-top:4px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(105deg,#16834a,#b52a3c) border-box}
+.premium-main .plan-tag{align-self:flex-start;margin-bottom:12px}
+.premium-main .plan-subtitle{color:var(--muted);margin:0 0 12px;font-size:.94rem}
+.premium-main .plan-card>p:not(.plan-subtitle){margin:0 0 8px}
+.premium-main .plan-list{list-style:none;padding:0;margin:6px 0 22px}
+.premium-main .plan-list li{position:relative;padding:8px 0 8px 24px;border-bottom:1px solid var(--border)}
+.premium-main .plan-list li::before{content:"✓";position:absolute;left:1px;top:8px;font-weight:800;color:var(--green)}
+.premium-main .plan-actions{margin-top:auto}
+.premium-main .plan-actions .btn,.premium-main .tool-grid .btn{border-radius:999px;text-align:center}
+.premium-main #payment-status{margin-top:auto;margin-bottom:0}
+.premium-main #paypal-test{border-radius:999px;justify-content:center;padding:12px 18px;margin-top:12px}
+.premium-main .comparison-card{margin-top:24px;padding:24px}
+.premium-main .comparison-card h2{margin:0 0 4px}
+.premium-main .comparison-caption{margin:0 0 16px}
+.premium-main .comparison-table-wrap{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.premium-main .comparison-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;text-align:center;font-size:.93rem}
+.premium-main .comparison-table th,.premium-main .comparison-table td{padding:14px 12px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;vertical-align:middle}
+.premium-main .comparison-table thead th{background:var(--surface-alt);font-weight:750}
+.premium-main .comparison-table th:first-child{text-align:left;width:48%}
+.premium-main .comparison-table th[scope="row"]{font-weight:600}
+.premium-main .comparison-table .premium-column{background:color-mix(in srgb,var(--green) 8%,var(--surface));border-left:1px solid var(--border)}
+.premium-main .comparison-table thead .premium-column{color:var(--green);box-shadow:inset 0 3px #17864c}
+.premium-main .comparison-table tr:last-child>*{border-bottom:0}
+.premium-main .compare-yes{font-weight:850;font-size:1.2rem;color:var(--green)}
+.premium-main .compare-no{color:var(--muted)}
+.premium-main .comparison-note{margin:14px 0 0;font-size:.85rem}
+.premium-main .premium-tools{margin:28px 0}
+.premium-main .premium-tools>h2{margin-bottom:14px}
+.premium-main .tool-grid{align-items:stretch}
+.premium-main .tool-grid .card{display:flex;flex-direction:column;gap:8px}
+.premium-main .tool-grid h3,.premium-main .tool-grid p{margin:0}
+.premium-main .tool-grid .btn{align-self:flex-start;margin-top:auto}
+@media(max-width:850px){.header-inner nav a[href="premium.html"]{padding:8px 12px}}
+@media(max-width:500px){
+  .header-inner nav a[href="premium.html"]{padding:7px 10px}
+  .premium-main .plan-card,.premium-main .comparison-card{padding:16px}
+  .premium-main .comparison-table{font-size:.77rem;line-height:1.4}
+  .premium-main .comparison-table td,.premium-main .comparison-table th{padding:11px 6px}
+  .premium-main .comparison-table th:first-child{width:46%}
+  .premium-main .tool-grid .btn,.premium-main .plan-actions .btn{width:100%}
+}

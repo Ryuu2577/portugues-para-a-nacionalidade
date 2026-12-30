@@ -1,4 +1,13 @@
 (() => {
+  // Shared original navigation treatment and Premium layout.
+  const source = document.currentScript?.src;
+  if (source && !document.querySelector('link[data-premium-design]')) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = new URL('premium-design.css?v=112', source).href;
+    css.setAttribute('data-premium-design', '');
+    document.head.append(css);
+  }
   const key = 'pn-theme';
   const root = document.documentElement;
   let chosen;
