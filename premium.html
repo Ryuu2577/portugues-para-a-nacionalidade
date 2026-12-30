@@ -1,1 +1,64 @@
-<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Português para a Nacionalidade</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/style.css?v=06"><link rel="stylesheet" href="assets/premium-study.css?v=09"><script defer src="assets/app.js?v=06"></script><meta name="referrer" content="no-referrer"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="assets/sandbox-checkout.js?v=080"></script></head><body data-page="premium"><header><div class="header-inner"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">PN</span><span>Português para a<br><strong>Nacionalidade</strong></span></a><button type="button" class="theme-toggle" id="theme-toggle">Tema escuro</button><nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="personalizado.html">Teste personalizado</a><a href="progresso.html">Progresso</a><a href="premium.html">Premium</a><a href="conta.html">A minha conta</a></nav></div></header><main id="main"></main><section class="study-entry"><div class="card study-callout"><div><h2>Biblioteca de estudo Premium</h2><p class="muted">600 explicações aprofundadas, exemplos e dicas de memorização. Disponível para contas Premium autorizadas durante os testes.</p></div><a class="btn" href="estudo-premium.html">Abrir biblioteca</a></div></section><section class="study-entry"><div class="card study-callout"><div><h2>Simulados Premium</h2><p class="muted">600 perguntas adicionais em seis categorias, com correção e desempenho por categoria.</p></div><a class="btn" href="simulado-premium.html">Iniciar simulado</a></div></section><footer><div class="footer-inner">Projeto educativo independente. Não constitui um exame oficial nem substitui certificação linguística. Progresso guardado neste dispositivo.<span>Versão 1.1 · Sandbox</span></div></footer></body></html>
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Premium | Português para a Nacionalidade</title><script src="assets/theme.js?v=112"></script><link rel="stylesheet" href="assets/style.css?v=06"><meta name="referrer" content="no-referrer"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="assets/sandbox-checkout.js?v=080"></script></head><body data-page="premium"><header><div class="header-inner"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">PN</span><span>Português para a<br><strong>Nacionalidade</strong></span></a><button type="button" class="theme-toggle" id="theme-toggle">Tema escuro</button><nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="personalizado.html">Teste personalizado</a><a href="progresso.html">Progresso</a><a href="premium.html" aria-current="page">Premium</a><a href="conta.html">A minha conta</a></nav></div></header><main id="main" class="premium-main">
+  <section class="premium-intro">
+    <h1>Aprende ao teu ritmo.</h1>
+    <p>Compara os planos e escolhe a forma de praticar que faz sentido para ti.</p>
+  </section>
+  <div id="premium-account" class="notice" role="status"><a href="conta.html">Inicia sessão ou cria uma conta</a> para consultares o teu estado Premium.</div>
+  <div class="premium-grid plan-grid">
+    <section class="card plan-card">
+      <h2>Gratuito</h2>
+      <div class="price">0 €</div>
+      <p class="plan-subtitle">Acesso gratuito</p>
+      <p>Pratica nas seis categorias, faz testes personalizados e acompanha o teu progresso.</p>
+      <ul class="plan-list">
+        <li>Banco de perguntas limitado</li>
+        <li>Tentativas ilimitadas nos testes gratuitos</li>
+        <li>Correções básicas</li>
+      </ul>
+      <div class="plan-actions"><a class="btn secondary" href="index.html">Continuar gratuitamente</a></div>
+    </section>
+    <section class="card plan-card premium-plan">
+      <span class="tag plan-tag">Em fase de testes</span>
+      <h2>Premium vitalício</h2>
+      <div class="price">19,99 €</div>
+      <p class="plan-subtitle">Preço proposto · pagamento único</p>
+      <p>Acesso integral ao banco de perguntas e ferramentas de estudo Premium, sem mensalidades.</p>
+      <ul class="plan-list">
+        <li>Banco completo, incluindo perguntas exclusivas</li>
+        <li>Simulados Premium com tentativas ilimitadas</li>
+        <li>Explicações aprofundadas e análise de resultados</li>
+      </ul>
+      <div id="payment-status" class="notice" role="status">Pagamentos reais desativados. O Premium ainda não está à venda.</div>
+      <button class="paypal-button" type="button" id="paypal-test" disabled>PayPal · indisponível</button><div id="paypal-buttons"></div>
+    </section>
+  </div>
+  <section class="card comparison-card" aria-labelledby="compare-title">
+    <h2 id="compare-title">Compara os planos</h2>
+    <p class="muted comparison-caption">O que está incluído em cada plano durante esta fase de testes.</p>
+    <div class="comparison-table-wrap">
+      <table class="comparison-table">
+        <thead><tr><th scope="col">Funcionalidade</th><th scope="col">Gratuito</th><th scope="col" class="premium-column">Premium</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Banco de perguntas</th><td>Limitado</td><td class="premium-column"><strong>Acesso completo</strong></td></tr>
+          <tr><th scope="row">Tentativas de prática</th><td>Ilimitadas</td><td class="premium-column"><strong>Ilimitadas</strong></td></tr>
+          <tr><th scope="row">Testes rápidos e personalizados</th><td><span class="compare-yes" aria-label="Incluído">✓</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+          <tr><th scope="row">Correção das respostas</th><td>Básica</td><td class="premium-column"><strong>Aprofundada</strong></td></tr>
+          <tr><th scope="row">Perguntas exclusivas</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+          <tr><th scope="row">Biblioteca com exemplos e dicas</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+          <tr><th scope="row">Simulados exclusivos</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+          <tr><th scope="row">Simulados Premium com temporizador</th><td><span class="compare-no" aria-label="Não incluído nos simulados Premium">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+          <tr><th scope="row">Desempenho por categoria no simulado</th><td><span class="compare-no" aria-label="Não incluído nos simulados Premium">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+          <tr><th scope="row">Revisão detalhada do simulado</th><td><span class="compare-no" aria-label="Não incluído nos simulados Premium">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted comparison-note">As tentativas são ilimitadas dentro do banco disponível. O progresso continua guardado neste dispositivo.</p>
+  </section>
+  <section class="premium-tools" aria-labelledby="tools-title">
+    <h2 id="tools-title">Ferramentas Premium</h2>
+    <div class="premium-grid tool-grid">
+      <div class="card"><h3>Biblioteca de estudo</h3><p class="muted">Explicações aprofundadas, exemplos e dicas de memorização.</p><a class="btn" href="estudo-premium.html">Abrir biblioteca</a></div>
+      <div class="card"><h3>Simulados Premium</h3><p class="muted">Perguntas exclusivas, correção, temporizador e desempenho por categoria.</p><a class="btn" href="simulado-premium.html">Iniciar simulado</a></div>
+    </div>
+  </section>
+</main><footer><div class="footer-inner">Projeto educativo independente. Não constitui um exame oficial nem substitui certificação linguística. Progresso guardado neste dispositivo.<span>Versão 1.1.2 · Sandbox</span></div></footer></body></html>
