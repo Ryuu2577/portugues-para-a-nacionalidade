@@ -92,6 +92,25 @@
       message('Revisão Premium · '+questions.length+' perguntas.');renderQuestion();
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else{configure();message(err.message);}}
   }
+  async function spacedReview(params){
+    const stamp=epoch,kind=params.get('revision'),category=params.get('category')||'',count=Number(params.get('count')||10),single=params.get('qid');
+    const api=window.PNRevision;
+    if(!api||!api.kinds.includes(kind)||(category&&!categories.some(c=>c.name===category))||![5,10,20,30,50].includes(count)||(single!==null&&!/^\d+$/.test(single))){
+      configure();message('Configuração da revisão inválida.','Centro de Revisão','revisao.html');return;
+    }
+    const list=api.select(window.PNStudy.summary(user),kind,{scope:'premium',category});
+    const ids=single===null?list.slice(0,count).map(r=>r.qid):list.filter(r=>r.qid===Number(single)).map(r=>r.qid);
+    if(!ids.length){configure();message('Não há perguntas nesta fila de revisão.','Centro de Revisão','revisao.html');return;}
+    panel.hidden=true;message('A preparar '+api.labels[kind].toLowerCase()+'…');
+    try{
+      const r=await request({action:'review',ids});
+      if(stamp!==epoch)return;
+      if(!Array.isArray(r.questions)||r.questions.length!==ids.length||new Set(r.questions.map(q=>q.id)).size!==ids.length||r.questions.some(q=>!ids.includes(q.id)))throw Error('Não foi possível carregar a revisão.');
+      studyId=window.PNStudy.id();studyMode=kind==='saved'?'Guardadas Premium':'Revisão Premium';
+      experience='study';questions=r.questions;answers=new Map();index=0;startedAt=Date.now();deadline=0;expired=false;mode='quiz';panel.hidden=false;
+      message(api.labels[kind]+' · '+questions.length+' perguntas. Confirma cada resposta para ver a explicação.');renderQuestion();
+    }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else{configure();message(err.message,'Centro de Revisão','revisao.html');}}
+  }
   async function planned(kind){
     const stamp=epoch,plan=window.PNStudy.read(user).plan;
     const config=window.PNPlan.recommendation(kind,plan,window.PNStudy.summary(user),categories.map(c=>c.name));
@@ -202,7 +221,7 @@
     for(const c of [...new Set(data.results.map(r=>r.category))]){
       const group=data.results.filter(r=>r.category===c),n=group.filter(r=>r.correct).length,row=el('div','','exam-category');const title=el('div','','quiz-result-row');title.append(el('span',c),el('strong',n+'/'+group.length+' · '+Math.round(100*n/group.length)+'%'));const bar=el('progress');bar.max=group.length;bar.value=n;bar.setAttribute('aria-label',c);row.append(title,bar);score.append(row);
     }
-    const dashboard=el('a','Ver o meu progresso','btn secondary');dashboard.href='progresso.html?view=premium';const links=el('div','','actions');links.append(button('Novo simulado',configure),dashboard);score.append(links);panel.append(score);
+    const dashboard=el('a','Ver o meu progresso','btn secondary');dashboard.href='progresso.html?view=premium';const links=el('div','','actions');const revisionLink=el('a','Centro de Revisão','btn secondary');revisionLink.href='revisao.html';links.append(button('Novo simulado',configure),dashboard,revisionLink);score.append(links);panel.append(score);
     const heading=el('div','','exam-review-heading'),label=el('label','Mostrar '),filter=el('select');filter.setAttribute('aria-label','Filtrar revisão');
     for(const [v,t] of [['all','Todas as perguntas'],['wrong','Incorretas e sem resposta'],['blank','Sem resposta'],['flagged','Marcadas para rever'],['correct','Certas']]){const opt=el('option',t);opt.value=v;filter.append(opt);}label.append(filter);heading.append(el('h2','Rever respostas'),label);panel.append(heading);
     const list=el('div');panel.append(list);
@@ -240,13 +259,13 @@
       if(r.relevanceVersion!==1)throw Error('É necessário atualizar a função Premium antes de iniciar os simulados.');
       categories=r.categories;examReady=r.examVersion===1;message(r.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');configure();
       const firstSync=sync.attach(user,request);
-      const params=new URLSearchParams(location.search),kind=params.get('review'),planKind=params.get('plan');
+      const params=new URLSearchParams(location.search),kind=params.get('review'),planKind=params.get('plan'),revision=params.has('revision');
       if(['day','weak','priority'].includes(planKind)&&r.planVersion!==1){message('Atualiza a função Premium para usar o plano inteligente.');return;}
-      if(kind==='mistakes'||kind==='saved'||['day','weak','priority'].includes(planKind)){
+      if(revision||kind==='mistakes'||kind==='saved'||['day','weak','priority'].includes(planKind)){
         panel.hidden=true;message('A sincronizar o teu progresso…');
         await firstSync;if(stamp!==epoch)return;
         history.replaceState(null,'',location.pathname);panel.hidden=false;
-        if(['day','weak','priority'].includes(planKind))await planned(planKind);else await review(kind);
+        if(revision)await spacedReview(params);else if(['day','weak','priority'].includes(planKind))await planned(planKind);else await review(kind);
       }
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else message(err.message);}
   }
