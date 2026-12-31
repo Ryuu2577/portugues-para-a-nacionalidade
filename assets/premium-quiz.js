@@ -3,12 +3,12 @@
   const status=document.getElementById('quiz-status'),panel=document.getElementById('quiz-panel'),sync=window.PNSync;
   if(!status||!panel)return;
   const levels={B:'Inicial',I:'Intermédia',A:'Avançada'};
-  let client,user=null,epoch=0,categories=[],questions=[],answers=new Map(),index=0,deadline=0,timer=null,busy=false,expired=false,mode='setup',studyId=null,studyMode='Premium';
+  let client,user=null,epoch=0,categories=[],questions=[],answers=new Map(),index=0,deadline=0,timer=null,busy=false,expired=false,mode='setup',studyId=null,studyMode='Premium',experience='custom',flags=new Set(),feedback=new Map(),startedAt=0,endedAt=0,examReady=false;
   function el(tag,text='',cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
   function button(text,fn,cls=''){const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;}
   function message(text,link,href){status.textContent=text;if(link){const a=el('a',link);a.href=href;a.style.display='block';status.append(a);}}
   function clearTimer(){if(timer!==null)clearInterval(timer);timer=null;}
-  function reset(){clearTimer();questions=[];answers.clear();index=0;deadline=0;expired=false;busy=false;mode='setup';studyId=null;studyMode='Premium';panel.replaceChildren();}
+  function reset(){clearTimer();questions=[];answers.clear();index=0;deadline=0;expired=false;busy=false;mode='setup';studyId=null;studyMode='Premium';experience='custom';flags=new Set();feedback=new Map();startedAt=0;endedAt=0;panel.replaceChildren();}
   async function request(body){
     const uid=user,stamp=epoch;
     const {data,error}=await client.auth.getSession();
@@ -29,29 +29,51 @@
   function denied(){sync.detach();reset();panel.hidden=true;message('O simulado está reservado a contas Premium autorizadas.','Ver Premium','premium.html');}
   function configure(){
     reset();panel.hidden=false;
-    const form=el('form','','card quiz-config'),fieldset=el('fieldset'),legend=el('legend','Categorias'), choices=el('div','','quiz-categories');
+    const form=el('form','','card quiz-config'),modeField=el('fieldset','','quiz-mode-picker'),modeLegend=el('legend','Como queres praticar?'),modeChoices=el('div','','quiz-mode-grid');
+    modeField.append(modeLegend,modeChoices);
+    let selectedMode=examReady?'exam':'custom';
+    for(const [value,title,desc] of [
+      ['exam','Simulação de exame','30 perguntas · 30 minutos · 5 por categoria'],
+      ['study','Modo estudo','Correção e explicação após confirmares cada resposta'],
+      ['custom','Simulado personalizado','Escolhe categorias, dificuldade e duração']
+    ]){
+      if(!examReady&&value!=='custom')continue;
+      const label=el('label','','quiz-mode-option'),radio=el('input');radio.type='radio';radio.name='experience';radio.value=value;radio.checked=value===selectedMode;
+      label.append(radio,el('div'));label.lastChild.append(el('strong',title),el('span',desc,'muted'));modeChoices.append(label);
+      radio.addEventListener('change',()=>{selectedMode=value;updateMode();});
+    }
+    const fieldset=el('fieldset'),legend=el('legend','Categorias'), choices=el('div','','quiz-categories');
     fieldset.append(legend,choices);const inputs=[];
     for(const c of categories){const label=el('label'),input=el('input');input.type='checkbox';input.checked=true;input.value=c.name;inputs.push(input);label.append(input,el('span',c.name));choices.append(label);}
     function selectField(title,values,selected){const label=el('label',title),select=el('select');for(const [v,t] of values){const o=el('option',t);o.value=v;select.append(o);}select.value=selected;label.append(select);return [label,select];}
     const fields=el('div','','quiz-fields'),[difficultyLabel,difficulty]=selectField('Dificuldade',[['','Todas'],...Object.entries(levels)],''),[numberLabel,number]=selectField('Número de perguntas',[10,20,30,50,100].map(n=>[n.toString(),n.toString()]),'20');
     const [relevanceLabel,relevance]=selectField('Relevância temática',[['','Todas'],['alta','Alta'],['media','Média'],['complementar','Complementar']],'');
     fields.append(difficultyLabel,relevanceLabel,numberLabel);
-    const timeLabel=el('label'),time=el('input');time.type='checkbox';timeLabel.append(time,el('span',' Cronometrado (30 minutos)'));
+    const timeLabel=el('label','','quiz-time-setting'),time=el('input');time.type='checkbox';timeLabel.append(time,el('span',' Cronometrado (30 minutos)'));
     const start=el('button','Começar simulado');start.type='submit';const hint=el('p','','muted');hint.setAttribute('role','status');
-    form.append(fieldset,fields,timeLabel,hint,start);panel.append(form);
+    const note=el('p','','quiz-mode-note muted');note.setAttribute('role','status');
+    function updateMode(){
+      const fixed=selectedMode==='exam';
+      fieldset.hidden=fixed;fields.hidden=fixed;timeLabel.hidden=selectedMode!=='custom';
+      start.textContent=fixed?'Começar simulação':selectedMode==='study'?'Começar estudo':'Começar simulado';
+      note.textContent=fixed?'Treino independente: o tempo e a distribuição são uma configuração pedagógica da plataforma, não o formato de uma prova oficial. A correção é apresentada no final. Mantém esta página aberta até terminar.':selectedMode==='study'?'Confirma cada resposta para ver a correção. Depois de confirmada, não podes alterá-la.':'A correção é apresentada no final do simulado.';
+    }
+    form.append(modeField,note,fieldset,fields,timeLabel,hint,start);panel.append(form);updateMode();
     form.addEventListener('submit',async e=>{
       e.preventDefault();if(busy)return;
       const selected=inputs.filter(i=>i.checked).map(i=>i.value);
-      if(!selected.length){hint.textContent='Seleciona pelo menos uma categoria.';return;}
-      const stamp=epoch;busy=true;start.disabled=true;hint.textContent='A preparar perguntas…';
+      if(selectedMode!=='exam'&&!selected.length){hint.textContent='Seleciona pelo menos uma categoria.';return;}
+      const stamp=epoch,choice=selectedMode,timed=time.checked;busy=true;start.disabled=true;Array.from(form.elements).forEach(n=>n.disabled=true);hint.textContent='A preparar perguntas…';
       try{
-        const r=await request({action:'start',categories:selected,level:difficulty.value,relevance:relevance.value,count:Number(number.value)});
+        const r=await request(choice==='exam'?{action:'exam_start'}:{action:'start',categories:selected,level:difficulty.value,relevance:relevance.value,count:Number(number.value)});
         if(stamp!==epoch)return;
         if(!Array.isArray(r.questions)||!r.questions.length)throw Error('Não foram recebidas perguntas válidas.');
-        studyId=window.PNStudy.id();studyMode=time.checked?'Premium cronometrado':'Premium';questions=r.questions;answers=new Map();index=0;deadline=time.checked?Date.now()+30*60000:0;expired=false;mode='quiz';busy=false;
-        message('Simulado Premium · Responde ao teu ritmo e revê a correção no final.');
+        if(choice==='exam'&&(r.questions.length!==30||r.duration!==1800||categories.some(c=>r.questions.filter(q=>q.category===c.name).length!==5)))throw Error('Configuração da simulação inválida.');
+        studyId=window.PNStudy.id();experience=choice;studyMode=choice==='exam'?'Simulação de exame':choice==='study'?'Estudo Premium':timed?'Premium cronometrado':'Premium';
+        questions=r.questions;answers=new Map();index=0;startedAt=Date.now();deadline=choice==='exam'||(choice==='custom'&&timed)?startedAt+30*60000:0;expired=false;mode='quiz';busy=false;
+        message(choice==='study'?'Modo estudo · Confirma cada resposta para ver a explicação.':studyMode+' · A correção aparece no final.');
         renderQuestion();if(deadline)timer=setInterval(tick,500);
-      }catch(err){if(stamp!==epoch)return;if(err.denied){denied();return;}hint.textContent=err.message;busy=false;start.disabled=false;}
+      }catch(err){if(stamp!==epoch)return;if(err.denied){denied();return;}hint.textContent=err.message;busy=false;Array.from(form.elements).forEach(n=>n.disabled=false);}
     });
   }
   async function review(kind){
@@ -66,7 +88,7 @@
       if(stamp!==epoch)return;
       if(!Array.isArray(r.questions)||!r.questions.length)throw Error('Não foi possível carregar a revisão.');
       studyId=window.PNStudy.id();studyMode=kind==='saved'?'Guardadas Premium':'Revisão Premium';
-      questions=r.questions;answers=new Map();index=0;deadline=0;expired=false;mode='quiz';panel.hidden=false;
+      questions=r.questions;answers=new Map();index=0;startedAt=Date.now();deadline=0;expired=false;mode='quiz';panel.hidden=false;
       message('Revisão Premium · '+questions.length+' perguntas.');renderQuestion();
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else{configure();message(err.message);}}
   }
@@ -81,40 +103,85 @@
       if(!Array.isArray(r.questions)||!r.questions.length)throw Error('Não foram recebidas perguntas válidas.');
       studyId=window.PNStudy.id();
       studyMode=({day:'Plano inteligente',weak:'Reforço por categoria',priority:'Alta relevância'})[kind];
-      questions=r.questions;answers=new Map();index=0;deadline=0;expired=false;mode='quiz';panel.hidden=false;
+      questions=r.questions;answers=new Map();index=0;startedAt=Date.now();deadline=0;expired=false;mode='quiz';panel.hidden=false;
       message(studyMode+' · '+questions.length+' perguntas.');renderQuestion();
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else{configure();message(err.message);}}
   }
+  function timeText(ms){const secs=Math.max(0,Math.ceil(ms/1000));return Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');}
   function tick(){
     if(!deadline||mode!=='quiz')return;
-    const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000)),clock=document.getElementById('premium-clock');
-    if(clock)clock.textContent=' · '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
-    if(!remaining){expired=true;clearTimer();if(!busy){renderQuestion();grade();}}
+    const remaining=Math.max(0,deadline-Date.now()),clock=document.getElementById('premium-clock');
+    if(clock){clock.textContent=timeText(remaining);clock.classList.toggle('quiz-urgent',remaining<=60000);}
+    if(!remaining){expired=true;clearTimer();if(!busy){grade();}}
+  }
+  function canInteract(){if(busy||expired||mode!=='quiz')return false;if(deadline&&Date.now()>=deadline){tick();return false;}return true;}
+  function navigate(i){
+    if(!canInteract()||i<0||i>=questions.length)return;
+    index=i;renderQuestion();document.getElementById('exam-question-heading')?.focus();
+  }
+  async function checkAnswer(q){
+    if(experience!=='study'||!canInteract()||feedback.has(q.id)||!answers.has(q.id))return;
+    const stamp=epoch;busy=true;renderQuestion();
+    try{
+      const data=await request({action:'grade',answers:[{id:q.id,answer:answers.get(q.id)}]});
+      if(stamp!==epoch)return;
+      const r=data.results?.[0];
+      if(data.total!==1||r?.id!==q.id||r.answer!==answers.get(q.id))throw Error('Correção inválida. Tenta novamente.');
+      feedback.set(q.id,r);busy=false;renderQuestion();document.getElementById('study-feedback')?.focus();
+    }catch(err){if(stamp!==epoch)return;if(err.denied){denied();return;}busy=false;message(err.message+' Podes tentar novamente.');renderQuestion();}
   }
   function renderQuestion(){
     panel.replaceChildren();
     const q=questions[index];if(!q)return;
-    const card=el('div','','card');card.append(el('span',q.category+' · '+(levels[q.level]||q.level),'tag')); window.PNRelevance.appendBadge(card,q.relevance);card.append(window.PNStudy.bookmark(user,q.id,q.category));
-    const meta=el('p','Pergunta '+(index+1)+' de '+questions.length+' · '+answers.size+' respondidas'),clock=el('strong');clock.id='premium-clock';meta.append(clock);
-    const progress=el('progress');progress.max=questions.length;progress.value=answers.size;
-    card.append(meta,progress,el('h2',q.question));
-    const optionBox=el('div','','quiz-options');
-    q.options.forEach((value,i)=>{const selected=answers.get(q.id)===value,b=button('ABCD'[i]+'. '+value,()=>{if(busy||expired)return;answers.set(q.id,value);renderQuestion();},'answer'+(selected?' selected':''));b.disabled=busy||expired;b.setAttribute('aria-pressed',String(selected));optionBox.append(b);});
-    const actions=el('div','','actions');
-    const prev=button('Anterior',()=>{index--;renderQuestion();},'secondary');prev.disabled=busy||expired||index===0;
-    const next=button('Seguinte',()=>{index++;renderQuestion();});next.disabled=busy||expired||index===questions.length-1;
-    const finish=button(busy?'A corrigir…':expired?'Verificar resultado':'Terminar teste',()=>{if(expired||answers.size===questions.length||confirm('Terminar com perguntas por responder?'))grade();},'secondary');finish.disabled=busy;
-    const leave=button('Sair do teste',()=>{if(confirm('Sair deste teste? As respostas desta sessão não serão guardadas.'))configure();},'secondary');leave.disabled=busy;
-    actions.append(prev,next,finish,leave);card.append(optionBox,actions);
-    if(expired)card.append(el('p','Tempo terminado. As respostas em falta contam como incorretas.','muted'));
-    panel.append(card);
-    if(deadline&&!expired){
-      const n=Math.max(0,Math.ceil((deadline-Date.now())/1000));clock.textContent=' · '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+    const shell=el('div','','exam-layout'),card=el('section','','card exam-question'),nav=el('aside','','card exam-navigator');
+    const top=el('div','','exam-question-top'),tag=el('span',experience==='exam'?'Simulação de exame':experience==='study'?'Modo estudo':studyMode,'tag');
+    top.append(tag);
+    if(deadline){const timerBox=el('div','','exam-timer');timerBox.append(el('span','Tempo restante','muted'));const clock=el('strong',timeText(deadline-Date.now()));clock.id='premium-clock';clock.classList.toggle('quiz-urgent',deadline-Date.now()<=60000);timerBox.append(clock);top.append(timerBox);}
+    const meta=el('p','Pergunta '+(index+1)+' de '+questions.length+' · '+q.category+' · '+(levels[q.level]||q.level),'muted');
+    const progress=el('progress');progress.max=questions.length;progress.value=answers.size;progress.setAttribute('aria-label','Perguntas respondidas');
+    const title=el('h2',q.question);title.id='exam-question-heading';title.tabIndex=-1;
+    card.append(top,meta,progress,title);
+    if(experience!=='exam'){window.PNRelevance.appendBadge(card,q.relevance);card.append(window.PNStudy.bookmark(user,q.id,q.category));}
+    const result=feedback.get(q.id),optionBox=el('div','','quiz-options');
+    q.options.forEach((value,i)=>{
+      const selected=answers.get(q.id)===value,correct=result&&value===result.correctAnswer,wrong=result&&selected&&!result.correct;
+      const b=button('ABCD'[i]+'. '+value,()=>{if(!canInteract()||feedback.has(q.id))return;answers.set(q.id,value);renderQuestion();document.querySelector('.quiz-options .selected')?.focus();},'answer'+(selected?' selected':'')+(correct?' exam-correct':'')+(wrong?' exam-wrong':''));
+      b.disabled=busy||expired||!!result;b.setAttribute('aria-pressed',String(selected));if(correct)b.append(el('span',' · Correta','exam-answer-label'));if(wrong)b.append(el('span',' · Incorreta','exam-answer-label'));optionBox.append(b);
+    });
+    card.append(optionBox);
+    if(experience==='study'){
+      if(result){const info=el('section','','exam-feedback '+(result.correct?'is-correct':'is-wrong'));info.id='study-feedback';info.tabIndex=-1;info.append(el('h3',result.correct?'Resposta correta':'Resposta incorreta'),el('p','Resposta certa: '+result.correctAnswer),el('p',result.explanation));window.PNRelevance.appendContext(info,q.category,q.relevance);card.append(info);}
+      else{const check=button(busy?'A verificar…':'Confirmar resposta',()=>checkAnswer(q));check.disabled=busy||expired||!answers.has(q.id);card.append(check);}
     }
+    const tools=el('div','','exam-question-tools'),mark=button(flags.has(q.id)?'⚑ Marcada para rever':'⚐ Marcar para rever',()=>{if(!canInteract())return;if(flags.has(q.id))flags.delete(q.id);else flags.add(q.id);renderQuestion();document.getElementById('exam-flag')?.focus();},'secondary exam-flag');
+    mark.id='exam-flag';mark.disabled=busy||expired;mark.setAttribute('aria-pressed',String(flags.has(q.id)));
+    const clear=button('Limpar resposta',()=>{if(!canInteract()||feedback.has(q.id))return;answers.delete(q.id);renderQuestion();},'secondary');clear.disabled=busy||expired||!answers.has(q.id)||!!result;tools.append(mark,clear);card.append(tools);
+    const actions=el('div','','actions exam-controls'),prev=button('Anterior',()=>navigate(index-1),'secondary'),next=button('Seguinte',()=>navigate(index+1));
+    prev.disabled=busy||expired||index===0;next.disabled=busy||expired||index===questions.length-1;
+    actions.append(prev,next);card.append(actions);
+    nav.append(el('h2','Perguntas'),el('p',answers.size+' / '+questions.length+' respondidas','exam-nav-count'));
+    const numberGrid=el('div','','exam-number-grid');numberGrid.setAttribute('aria-label','Navegação entre perguntas');
+    questions.forEach((item,i)=>{const answered=answers.has(item.id),flagged=flags.has(item.id),current=i===index;
+      const b=button(String(i+1)+(flagged?' ⚑':''),()=>navigate(i),'secondary exam-number'+(answered?' is-answered':'')+(flagged?' is-flagged':'')+(current?' is-current':''));
+      b.disabled=busy||expired;b.setAttribute('aria-label','Pergunta '+(i+1)+(answered?', respondida':', por responder')+(flagged?', marcada para rever':''));if(current)b.setAttribute('aria-current','step');numberGrid.append(b);
+    });
+    nav.append(numberGrid,el('p','Verde: respondida · ⚑: marcada · Contorno: atual','muted exam-legend'),el('p',(questions.length-answers.size)+' por responder · '+flags.size+' marcadas','muted'));
+    const finish=button(busy?'A corrigir…':expired?'Tentar corrigir novamente':'Terminar teste',()=>{
+      if(expired){grade();return;}
+      if(!canInteract())return;
+      if((answers.size===questions.length&&!flags.size)||confirm('Terminar o teste? '+(questions.length-answers.size)+' por responder e '+flags.size+' marcadas para rever.'))grade();
+    });finish.disabled=busy;
+    const leave=button('Sair do teste',()=>{if(confirm('Sair deste teste? As respostas desta sessão não serão guardadas.'))configure();},'secondary');leave.disabled=busy;
+    nav.append(finish,leave);if(expired)nav.append(el('p','Tempo terminado. As perguntas em falta contam como incorretas.','muted'));
+    shell.append(card,nav);panel.append(shell);
   }
+  window.addEventListener('beforeunload',event=>{
+    if(mode==='quiz'&&questions.length){event.preventDefault();event.returnValue='';}
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
   async function grade(){
     if(busy||mode!=='quiz'||!questions.length)return;
-    const stamp=epoch;busy=true;clearTimer();renderQuestion();
+    const stamp=epoch;busy=true;if(!endedAt)endedAt=deadline?Math.min(Date.now(),deadline):Date.now();clearTimer();renderQuestion();
     try{
       const data=await request({action:'grade',answers:questions.map(q=>({id:q.id,answer:answers.get(q.id)??null}))});
       if(stamp!==epoch)return;
@@ -122,20 +189,34 @@
       const rows=data.results.filter(r=>r.answer!==null).map(r=>({qid:r.id,category:r.category,correct:r.correct}));
       const stored=window.PNStudy.finish(user,studyId,{mode:studyMode,total:data.total,answered:rows.length,correct:data.correct},rows);
       busy=false;mode='result';renderResult(data);if(stored)sync.syncNow();if(!stored)message('Simulado concluído, mas o navegador não conseguiu guardar o progresso.');
-    }catch(err){if(stamp!==epoch)return;if(err.denied){denied();return;}busy=false;message(err.message+' As respostas continuam disponíveis para nova tentativa.');renderQuestion();if(deadline&&!expired)timer=setInterval(tick,500);}
+    }catch(err){if(stamp!==epoch)return;if(err.denied){denied();return;}busy=false;endedAt=0;if(deadline&&Date.now()>=deadline)expired=true;message(err.message+' As respostas continuam disponíveis para nova tentativa.');renderQuestion();if(deadline&&!expired)timer=setInterval(tick,500);}
   }
   function renderResult(data){
-    panel.replaceChildren();message('Simulado concluído. Revê as respostas e explicações.');
-    const score=el('section','','card');score.append(el('h2','O teu resultado'),el('div',data.correct+'/'+data.total+' · '+Math.round(100*data.correct/data.total)+'%','quiz-score'));
-    const progress=el('progress');progress.max=data.total;progress.value=data.correct;score.append(progress,el('p','As perguntas não respondidas contam como incorretas.','muted'),el('h3','Desempenho por categoria'));
+    panel.replaceChildren();message(studyMode+' concluído. Revê as respostas e explicações.');
+    const score=el('section','','card exam-report'),correct=data.correct,unanswered=data.results.filter(r=>r.answer===null).length,incorrect=data.total-correct-unanswered;
+    score.append(el('h2','O teu resultado'),el('div',Math.round(100*correct/data.total)+'%','quiz-score'),el('p',correct+' de '+data.total+' respostas certas · '+studyMode,'muted'));
+    const progress=el('progress');progress.max=data.total;progress.value=correct;progress.setAttribute('aria-label','Pontuação');score.append(progress);
+    const metrics=el('div','','exam-stat-grid');
+    for(const [title,value] of [['Certas',correct],['Incorretas',incorrect],['Sem resposta',unanswered],['Tempo utilizado',timeText(Math.max(0,endedAt-startedAt))]]){const box=el('div','','exam-stat');box.append(el('span',title,'muted'),el('strong',String(value)));metrics.append(box);}
+    score.append(metrics,el('p','As perguntas sem resposta contam como incorretas na pontuação. Este resultado é apenas um indicador de estudo, não uma nota oficial.','muted'),el('h3','Desempenho por categoria'));
     for(const c of [...new Set(data.results.map(r=>r.category))]){
-      const group=data.results.filter(r=>r.category===c),row=el('div','','quiz-result-row');row.append(el('span',c),el('strong',group.filter(r=>r.correct).length+'/'+group.length));score.append(row);
+      const group=data.results.filter(r=>r.category===c),n=group.filter(r=>r.correct).length,row=el('div','','exam-category');const title=el('div','','quiz-result-row');title.append(el('span',c),el('strong',n+'/'+group.length+' · '+Math.round(100*n/group.length)+'%'));const bar=el('progress');bar.max=group.length;bar.value=n;bar.setAttribute('aria-label',c);row.append(title,bar);score.append(row);
     }
-    const dashboard=el('a','Ver o meu progresso','btn secondary');dashboard.href='progresso.html?view=premium';const links=el('div','','actions');links.append(button('Novo simulado',configure),dashboard);score.append(links);panel.append(score,el('h2','Rever respostas'));
-    for(const r of data.results){
-      const detail=el('details','','card quiz-review');if(!r.correct)detail.open=true;
-      detail.append(el('summary',(r.correct?'✓ ':'✗ ')+r.question),el('p','A tua resposta: '+(r.answer??'Não respondida'),r.correct?'correct-text':'wrong-text'),el('p','Resposta correta: '+r.correctAnswer,'correct-text'),el('p',r.explanation));window.PNRelevance.appendBadge(detail,r.relevance);window.PNRelevance.appendContext(detail,r.category,r.relevance);detail.append(window.PNStudy.bookmark(user,r.id,r.category));panel.append(detail);
+    const dashboard=el('a','Ver o meu progresso','btn secondary');dashboard.href='progresso.html?view=premium';const links=el('div','','actions');links.append(button('Novo simulado',configure),dashboard);score.append(links);panel.append(score);
+    const heading=el('div','','exam-review-heading'),label=el('label','Mostrar '),filter=el('select');filter.setAttribute('aria-label','Filtrar revisão');
+    for(const [v,t] of [['all','Todas as perguntas'],['wrong','Incorretas e sem resposta'],['blank','Sem resposta'],['flagged','Marcadas para rever'],['correct','Certas']]){const opt=el('option',t);opt.value=v;filter.append(opt);}label.append(filter);heading.append(el('h2','Rever respostas'),label);panel.append(heading);
+    const list=el('div');panel.append(list);
+    function draw(){
+      list.replaceChildren();let visible=0;
+      for(const [i,r] of data.results.entries()){
+        const match=filter.value==='all'||(filter.value==='wrong'&&!r.correct)||(filter.value==='blank'&&r.answer===null)||(filter.value==='flagged'&&flags.has(r.id))||(filter.value==='correct'&&r.correct);
+        if(!match)continue;visible++;
+        const detail=el('details','','card quiz-review');if(!r.correct||filter.value==='flagged')detail.open=true;
+        const summary=el('summary',(i+1)+'. '+(r.correct?'✓ ':r.answer===null?'— ':'✗ ')+r.question+(flags.has(r.id)?' · ⚑':''));detail.append(summary,el('p','A tua resposta: '+(r.answer??'Não respondida'),r.correct?'correct-text':'wrong-text'),el('p','Resposta correta: '+r.correctAnswer,'correct-text'),el('p',r.explanation));window.PNRelevance.appendBadge(detail,r.relevance);window.PNRelevance.appendContext(detail,r.category,r.relevance);detail.append(window.PNStudy.bookmark(user,r.id,r.category));list.append(detail);
+      }
+      if(!visible)list.append(el('p','Não há perguntas neste filtro.','muted'));
     }
+    filter.value='all';filter.addEventListener('change',draw);draw();
   }
   function showSync(){
     const wrap=document.getElementById('quiz-cloud'),label=document.getElementById('quiz-cloud-label'),retry=document.getElementById('quiz-cloud-retry');
@@ -157,7 +238,7 @@
     try{const r=await request({action:'status'});if(stamp!==epoch)return;
       if(!['premium','sandbox'].includes(r.access)||!Array.isArray(r.categories)||r.total!==600)throw Error('Resposta inválida.');
       if(r.relevanceVersion!==1)throw Error('É necessário atualizar a função Premium antes de iniciar os simulados.');
-      categories=r.categories;message(r.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');configure();
+      categories=r.categories;examReady=r.examVersion===1;message(r.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');configure();
       const firstSync=sync.attach(user,request);
       const params=new URLSearchParams(location.search),kind=params.get('review'),planKind=params.get('plan');
       if(['day','weak','priority'].includes(planKind)&&r.planVersion!==1){message('Atualiza a função Premium para usar o plano inteligente.');return;}
