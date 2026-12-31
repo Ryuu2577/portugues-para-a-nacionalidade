@@ -1,7 +1,46 @@
-<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Premium | Português para a Nacionalidade</title><link rel="stylesheet" href="assets/relevance.css?v=121"><script defer src="assets/relevance.js?v=121"></script><script src="assets/theme.js?v=112"></script><link rel="stylesheet" href="assets/style.css?v=06"><meta name="referrer" content="no-referrer"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="assets/sandbox-checkout.js?v=080"></script></head><body data-page="premium"><header><div class="header-inner"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">PN</span><span>Português para a<br><strong>Nacionalidade</strong></span></a><button type="button" class="theme-toggle" id="theme-toggle">Tema escuro</button><nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="personalizado.html">Teste personalizado</a><a href="progresso.html">Progresso</a><a href="premium.html" aria-current="page">Premium</a><a href="conta.html">A minha conta</a></nav></div></header><main id="main" class="premium-main">
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Premium | Português para a Nacionalidade</title><link rel="stylesheet" href="assets/relevance.css?v=121"><script defer src="assets/relevance.js?v=121"></script><script src="assets/theme.js?v=112"></script><link rel="stylesheet" href="assets/style.css?v=06"><meta name="referrer" content="no-referrer"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="assets/sandbox-checkout.js?v=080"></script><style>
+/* v1.5.2 — estilos locais da página Premium; não altera a navegação global. */
+.premium-main .premium-intro h1{margin-bottom:4px}
+.premium-main .premium-intro p{color:var(--muted);margin:0 0 18px}
+.premium-main .plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.premium-main .plan-card{display:flex;flex-direction:column;min-width:0;padding:24px;gap:8px}
+.premium-main .plan-card h2,.premium-main .plan-card p{margin:0}
+.premium-main .plan-tag{align-self:flex-start;margin-bottom:4px}
+.premium-main .plan-subtitle{color:var(--muted)}
+.premium-main .plan-actions{margin-top:auto;padding-top:12px}
+.premium-main #payment-status{margin:8px 0 0}
+.premium-main #paypal-test{width:100%;margin-top:4px;min-height:44px;border-radius:999px}
+.premium-main .comparison-card{margin-top:24px;padding:24px}
+.premium-main .comparison-card h2{margin:0 0 16px}
+.premium-main .comparison-table-wrap{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.premium-main .comparison-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;text-align:center;font-size:.94rem}
+.premium-main .comparison-table th,.premium-main .comparison-table td{padding:13px 10px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;vertical-align:middle}
+.premium-main .comparison-table thead th{background:var(--surface-alt);font-weight:750}
+.premium-main .comparison-table th:first-child{text-align:left;width:48%}
+.premium-main .comparison-table th[scope="row"]{font-weight:600}
+.premium-main .comparison-table .premium-column{background:color-mix(in srgb,var(--green) 8%,var(--surface));border-left:1px solid var(--border)}
+.premium-main .comparison-table thead .premium-column{color:var(--green);box-shadow:inset 0 3px #17864c}
+.premium-main .comparison-table tbody tr:last-child>*{border-bottom:0}
+.premium-main .compare-yes{font-weight:800;font-size:1.15rem;color:var(--green)}
+.premium-main .compare-no{color:var(--muted)}
+.premium-main .comparison-note{margin:14px 0 0;font-size:.85rem}
+.premium-main .premium-tools{margin:28px 0}
+.premium-main .premium-tools>h2{margin:0 0 16px}
+.premium-main .benefit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.premium-main .benefit-card{display:flex;flex-direction:column;gap:10px;padding:22px;min-width:0;border-top:3px solid var(--green)}
+.premium-main .benefit-card h3{margin:0;font-size:1.12rem;line-height:1.35}
+.premium-main .benefit-card p{margin:0;color:var(--muted)}
+.premium-main .benefit-card .benefit-note{font-size:.82rem}
+.premium-main .benefit-actions{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin-top:auto;padding-top:10px}
+.premium-main .benefit-actions .btn,.premium-main .plan-actions .btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:999px;min-height:44px;padding:10px 16px;line-height:1.35;white-space:normal}
+.premium-main .benefit-summary{text-align:center;color:var(--green);font-weight:650;font-size:.9rem;margin:16px 0}
+@media(max-width:850px){.premium-main .benefit-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.premium-main .plan-grid{grid-template-columns:1fr}.premium-main .plan-card,.premium-main .comparison-card,.premium-main .benefit-card{padding:16px}.premium-main .comparison-table{font-size:.78rem;line-height:1.4}.premium-main .comparison-table th,.premium-main .comparison-table td{padding:10px 5px}.premium-main .comparison-table th:first-child{width:44%}.premium-main .plan-actions .btn{width:100%}}
+</style>
+</head><body data-page="premium"><header><div class="header-inner"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">PN</span><span>Português para a<br><strong>Nacionalidade</strong></span></a><button type="button" class="theme-toggle" id="theme-toggle">Tema escuro</button><nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="personalizado.html">Teste personalizado</a><a href="progresso.html">Progresso</a><a href="premium.html" aria-current="page">Premium</a><a href="conta.html">A minha conta</a></nav></div></header><main id="main" class="premium-main">
   <section class="premium-intro">
     <h1>Aprende ao teu ritmo.</h1>
-    <p>Compara os planos e escolhe a forma de praticar que faz sentido para ti.</p>
+    <p>Pratica gratuitamente ou desbloqueia todas as ferramentas de preparação com um único pagamento.</p>
   </section>
   <div id="premium-account" class="notice" role="status"><a href="conta.html">Inicia sessão ou cria uma conta</a> para consultares o teu estado Premium.</div>
   <div class="premium-grid plan-grid">
@@ -9,12 +48,7 @@
       <h2>Gratuito</h2>
       <div class="price">0 €</div>
       <p class="plan-subtitle">Acesso gratuito</p>
-      <p>Pratica nas seis categorias, faz testes personalizados e acompanha o teu progresso.</p>
-      <ul class="plan-list">
-        <li>Banco de perguntas limitado</li>
-        <li>Tentativas ilimitadas nos testes gratuitos</li>
-        <li>Correções básicas</li>
-      </ul>
+      <p>Pratica nas seis categorias, com tentativas ilimitadas dentro do banco gratuito.</p>
       <div class="plan-actions"><a class="btn secondary" href="index.html">Continuar gratuitamente</a></div>
     </section>
     <section class="card plan-card premium-plan">
@@ -22,51 +56,54 @@
       <h2>Premium vitalício</h2>
       <div class="price">19,99 €</div>
       <p class="plan-subtitle">Preço proposto · pagamento único</p>
-      <p>Acesso integral ao banco de perguntas e ferramentas de estudo Premium, sem mensalidades.</p>
-      <ul class="plan-list">
-        <li>Banco completo, incluindo perguntas exclusivas</li>
-        <li>Simulados Premium com tentativas ilimitadas</li>
-        <li>Explicações aprofundadas e análise de resultados</li>
-        <li><strong>Plano inteligente de 7, 15 ou 30 dias</strong> · metas diárias, treino adaptativo e revisão automática</li><li><strong>Progresso geral sincronizado</strong> entre dispositivos · histórico, erros e perguntas guardadas</li><li><strong>Relevância de cada pergunta</strong> e filtros de prioridade para orientar o estudo</li>
-      </ul>
+      <p>Todo o banco de perguntas e ferramentas de estudo Premium, sem mensalidades.</p>
       <div id="payment-status" class="notice" role="status">Pagamentos reais desativados. O Premium ainda não está à venda.</div>
       <button class="paypal-button" type="button" id="paypal-test" disabled>PayPal · indisponível</button><div id="paypal-buttons"></div>
     </section>
   </div>
-  <section class="card relevance-promo"><div><h2>Descobre o que merece a tua atenção</h2><p>Com o Premium, vê a relevância temática de cada pergunta e concentra a prática nos temas diretamente previstos na legislação.</p><p class="muted">Os indicadores são prioridades pedagógicas — não são previsões nem garantias da prova.</p></div><div class="relevance-preview"><span class="relevance-badge relevance-alta">Alta</span><span class="relevance-badge relevance-media">Média</span><span class="relevance-badge relevance-complementar">Complementar</span></div></section><section class="card comparison-card" aria-labelledby="compare-title">
+  <section class="card comparison-card" aria-labelledby="compare-title">
     <h2 id="compare-title">Compara os planos</h2>
-    <p class="muted comparison-caption">O que está incluído em cada plano durante esta fase de testes.</p>
     <div class="comparison-table-wrap">
       <table class="comparison-table">
-        <thead><tr><th scope="col">Funcionalidade</th><th scope="col">Gratuito</th><th scope="col" class="premium-column">Premium</th></tr></thead>
+        <thead><tr><th scope="col">Funcionalidades</th><th scope="col">Gratuito</th><th scope="col" class="premium-column">Premium</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Banco de perguntas</th><td>Limitado</td><td class="premium-column"><strong>Acesso completo</strong></td></tr>
-          <tr><th scope="row">Tentativas de prática</th><td>Ilimitadas</td><td class="premium-column"><strong>Ilimitadas</strong></td></tr>
-          <tr><th scope="row">Testes rápidos e personalizados</th><td><span class="compare-yes" aria-label="Incluído">✓</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Correção das respostas</th><td>Básica</td><td class="premium-column"><strong>Aprofundada</strong></td></tr>
-          <tr><th scope="row">Indicadores de relevância por pergunta</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Filtros e desafio de alta relevância</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Perguntas exclusivas</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Biblioteca com exemplos e dicas</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Simulados exclusivos</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Simulados Premium com temporizador</th><td><span class="compare-no" aria-label="Não incluído nos simulados Premium">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Desempenho por categoria no simulado</th><td><span class="compare-no" aria-label="Não incluído nos simulados Premium">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Revisão detalhada do simulado</th><td><span class="compare-no" aria-label="Não incluído nos simulados Premium">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Metas diárias</th><td><span class="compare-yes" aria-label="Incluído">✓</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Plano personalizado (7, 15 ou 30 dias)</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Treino adaptativo e revisão automática de erros</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Índice de preparação na plataforma</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
-          <tr><th scope="row">Sincronização de todos os testes na conta Premium</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+<tr><th scope="row">Banco de perguntas</th><td>Limitado</td><td class="premium-column"><strong>Completo</strong></td></tr>
+<tr><th scope="row">Testes rápidos e personalizados</th><td><span class="compare-yes" aria-label="Incluído">✓</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+<tr><th scope="row">Explicações e materiais de estudo</th><td>Básicos</td><td class="premium-column"><strong>Aprofundados e biblioteca</strong></td></tr>
+<tr><th scope="row">Relevância temática e filtros</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+<tr><th scope="row">Simulados exclusivos e cronometrados</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+<tr><th scope="row">Análise de desempenho e revisão</th><td>Básica</td><td class="premium-column"><strong>Detalhada</strong></td></tr>
+<tr><th scope="row">Plano de estudo inteligente</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+<tr><th scope="row">Sincronização entre dispositivos</th><td><span class="compare-no" aria-label="Não incluído">—</span></td><td class="premium-column"><span class="compare-yes" aria-label="Incluído">✓</span></td></tr>
+<tr><th scope="row">Preço</th><td><strong>0 €</strong></td><td class="premium-column"><strong>19,99 €</strong></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="muted comparison-note">As tentativas são ilimitadas dentro do banco disponível. Sem Premium, o progresso fica neste dispositivo. Com Premium verificado, testes normais e exclusivos sincronizam com a tua conta.</p>
+    <p class="muted comparison-note">Tentativas ilimitadas dentro do banco disponível em ambos os planos. Preço Premium proposto, sem mensalidades. Pagamentos reais ainda desativados.</p>
   </section>
   <section class="premium-tools" aria-labelledby="tools-title">
-    <h2 id="tools-title">Ferramentas Premium</h2>
-    <div class="premium-grid tool-grid"><div class="card"><h3>Plano de estudo inteligente</h3><p class="muted">Organiza 7, 15 ou 30 dias de treino, acompanha metas e reforça os teus pontos fracos.</p><a class="btn" href="progresso.html?view=premium">Criar plano</a></div>
-      <div class="card"><h3>Biblioteca de estudo</h3><p class="muted">Explicações aprofundadas, exemplos e dicas de memorização.</p><a class="btn" href="estudo-premium.html">Abrir biblioteca</a></div>
-      <div class="card"><h3>Simulados Premium</h3><p class="muted">Perguntas exclusivas, correção, temporizador e desempenho por categoria.</p><a class="btn" href="simulado-premium.html">Iniciar simulado</a></div>
+    <h2 id="tools-title">Estuda com Premium</h2>
+    <div class="benefit-grid">
+      <article class="card benefit-card">
+        <h3>Estuda com inteligência</h3>
+        <p>Cria um plano de 7, 15 ou 30 dias, reforça os teus pontos fracos e revê os erros com treino adaptativo.</p>
+        <p>Consulta explicações, exemplos e dicas na biblioteca. Prioriza temas com indicadores de relevância.</p>
+        <div class="relevance-preview"><span class="relevance-badge relevance-alta">Alta</span><span class="relevance-badge relevance-media">Média</span><span class="relevance-badge relevance-complementar">Complementar</span></div>
+        <p class="muted benefit-note">Prioridades de estudo, não probabilidades de aparecer na prova.</p>
+        <div class="benefit-actions"><a class="btn" href="progresso.html?view=premium">Criar plano</a><a class="btn secondary" href="estudo-premium.html">Abrir biblioteca</a></div>
+      </article>
+      <article class="card benefit-card">
+        <h3>Testa os teus conhecimentos</h3>
+        <p>Desbloqueia o banco completo de perguntas e pratica com simulados exclusivos, temporizador e revisão detalhada das respostas.</p>
+        <div class="benefit-actions"><a class="btn" href="simulado-premium.html">Iniciar simulado</a></div>
+      </article>
+      <article class="card benefit-card">
+        <h3>Acompanha a tua evolução</h3>
+        <p>Vê o desempenho por categoria, as metas diárias, o índice de preparação e o histórico de estudo.</p>
+        <p>Com a conta Premium verificada, os testes normais e exclusivos entram no mesmo progresso geral, sincronizado entre dispositivos.</p>
+        <div class="benefit-actions"><a class="btn" href="progresso.html?view=premium">Ver progresso</a></div>
+      </article>
     </div>
+    <p class="benefit-summary">Pagamento único · Sem mensalidades · Acesso vitalício <span class="muted">(previsto)</span></p>
   </section>
-<aside class="card content-disclaimer" aria-label="Informação sobre os conteúdos"><h2>Sobre as perguntas</h2><p>Material de preparação independente, não oficial. As perguntas não são retiradas da prova oficial e não garantem aprovação. Os níveis de relevância indicam alinhamento temático provisório, não probabilidades de ocorrência.</p><a href="atualizacoes.html">Consultar critérios, fontes e atualizações legislativas →</a></aside></main><footer><div class="footer-inner"><a href="atualizacoes.html">Atualizações da lei e critérios de relevância</a> · Projeto educativo independente. Não constitui um exame oficial nem substitui certificação linguística. Progresso local ou sincronizado com a conta Premium.<span>Versão 1.5.1 · Sandbox</span></div></footer></body></html>
+<aside class="card content-disclaimer" aria-label="Informação sobre os conteúdos"><h2>Sobre as perguntas</h2><p>Material de preparação independente, não oficial. As perguntas não são retiradas da prova oficial e não garantem aprovação. Os níveis de relevância indicam alinhamento temático provisório, não probabilidades de ocorrência.</p><a href="atualizacoes.html">Consultar critérios, fontes e atualizações legislativas →</a></aside></main><footer><div class="footer-inner"><a href="atualizacoes.html">Atualizações da lei e critérios de relevância</a> · Projeto educativo independente. Não constitui um exame oficial nem substitui certificação linguística. Progresso local ou sincronizado com a conta Premium.<span>Versão 1.5.2 · Sandbox</span></div></footer></body></html>
