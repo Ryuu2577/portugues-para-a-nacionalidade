@@ -78,3 +78,25 @@ body[data-page="home"] .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .header-inner nav a[href="premium.html"]:hover {
     filter: brightness(1.15);
 }
+.header-inner nav a[href="premium.html"],
+.header-inner nav a[href="premium.html"][aria-current="page"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 108px;
+    height: 40px;
+    padding: 0;
+    border-radius: 999px;
+    border: none !important;
+    box-shadow: none !important;
+    background: linear-gradient(110deg, #087740, #b82237);
+    color: #ffffff !important;
+    background-clip: padding-box;
+    overflow: hidden;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.header-inner nav a[href="premium.html"]:hover {
+    filter: brightness(1.12);
+}
