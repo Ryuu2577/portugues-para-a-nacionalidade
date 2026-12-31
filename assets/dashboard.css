@@ -101,3 +101,49 @@
 .dash-import button,.dash-review-actions .btn{min-height:44px;border-radius:999px!important;padding:10px 16px!important;background-clip:border-box!important;white-space:normal;text-align:center;line-height:1.25}
 .dash-review-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:500px){.dash-import button,.dash-review-actions .btn{width:100%}}
+/* Centro de Revisão — Glass animation */
+
+.study-dashboard a.btn[href="revisao.html"] {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 999px !important;
+    transition: filter 0.3s ease;
+}
+
+.study-dashboard a.btn[href="revisao.html"]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 65%;
+    height: 100%;
+    background: linear-gradient(
+        110deg,
+        transparent,
+        rgba(255, 255, 255, 0.3),
+        transparent
+    );
+    transform: skewX(-20deg);
+    pointer-events: none;
+    animation: revisionGlassShine 5s ease-in-out infinite;
+}
+
+@keyframes revisionGlassShine {
+    0%, 65% {
+        left: -100%;
+    }
+    90%, 100% {
+        left: 150%;
+    }
+}
+
+.study-dashboard a.btn[href="revisao.html"]:hover {
+    filter: brightness(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .study-dashboard a.btn[href="revisao.html"]::after {
+        animation: none;
+    }
+}
