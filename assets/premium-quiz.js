@@ -1,6 +1,6 @@
 (() => {
   const PROJECT='https://ngdjipshgmifieqxbenp.supabase.co', KEY='sb_publishable_mzGxIqSt9sf4GOZdd5lnSQ_UOAEln08';
-  const status=document.getElementById('quiz-status'),panel=document.getElementById('quiz-panel');
+  const status=document.getElementById('quiz-status'),panel=document.getElementById('quiz-panel'),sync=window.PNSync;
   if(!status||!panel)return;
   const levels={B:'Inicial',I:'Intermédia',A:'Avançada'};
   let client,user=null,epoch=0,categories=[],questions=[],answers=new Map(),index=0,deadline=0,timer=null,busy=false,expired=false,mode='setup',studyId=null,studyMode='Premium';
@@ -21,12 +21,12 @@
     if(stamp!==epoch||uid!==user)throw new Error('Sessão alterada.');
     if(res.status===401||res.status===403){const err=new Error('Este conteúdo está reservado a contas Premium autorizadas.');err.denied=true;throw err;}
     if(!res.ok){
-      const err=new Error(typeof data2.available==='number'?'Só existem '+data2.available+' perguntas com esta configuração. Reduz o número de perguntas.':'Não foi possível concluir o pedido. Tenta novamente.');
+      const err=new Error(typeof data2.available==='number'?'Só existem '+data2.available+' perguntas com esta configuração. Reduz o número de perguntas.':'Não foi possível concluir o pedido. Tenta novamente.');err.code=res.status;
       throw err;
     }
     return data2;
   }
-  function denied(){reset();panel.hidden=true;message('O simulado está reservado a contas Premium autorizadas.','Ver Premium','premium.html');}
+  function denied(){sync.detach();reset();panel.hidden=true;message('O simulado está reservado a contas Premium autorizadas.','Ver Premium','premium.html');}
   function configure(){
     reset();panel.hidden=false;
     const form=el('form','','card quiz-config'),fieldset=el('fieldset'),legend=el('legend','Categorias'), choices=el('div','','quiz-categories');
@@ -106,7 +106,7 @@
       if(!Array.isArray(data.results)||data.total!==questions.length)throw Error('Resultado inválido. Tenta novamente.');
       const rows=data.results.filter(r=>r.answer!==null).map(r=>({qid:r.id,category:r.category,correct:r.correct}));
       const stored=window.PNStudy.finish(user,studyId,{mode:studyMode,total:data.total,answered:rows.length,correct:data.correct},rows);
-      busy=false;mode='result';renderResult(data);if(!stored)message('Simulado concluído, mas o navegador não conseguiu guardar o progresso.');
+      busy=false;mode='result';renderResult(data);if(stored)sync.syncNow();if(!stored)message('Simulado concluído, mas o navegador não conseguiu guardar o progresso.');
     }catch(err){if(stamp!==epoch)return;if(err.denied){denied();return;}busy=false;message(err.message+' As respostas continuam disponíveis para nova tentativa.');renderQuestion();if(deadline&&!expired)timer=setInterval(tick,500);}
   }
   function renderResult(data){
@@ -122,23 +122,39 @@
       detail.append(el('summary',(r.correct?'✓ ':'✗ ')+r.question),el('p','A tua resposta: '+(r.answer??'Não respondida'),r.correct?'correct-text':'wrong-text'),el('p','Resposta correta: '+r.correctAnswer,'correct-text'),el('p',r.explanation));window.PNRelevance.appendBadge(detail,r.relevance);window.PNRelevance.appendContext(detail,r.category,r.relevance);detail.append(window.PNStudy.bookmark(user,r.id,r.category));panel.append(detail);
     }
   }
+  function showSync(){
+    const wrap=document.getElementById('quiz-cloud'),label=document.getElementById('quiz-cloud-label'),retry=document.getElementById('quiz-cloud-retry');
+    if(!wrap||!label||!retry)return;
+    const state=sync.status();
+    wrap.hidden=state.kind==='disabled';
+    label.textContent=state.label;
+    retry.disabled=state.kind==='pending';
+    retry.textContent=state.kind==='pending'?'A sincronizar…':'Sincronizar agora';
+    retry.onclick=()=>sync.syncNow();
+  }
+  window.addEventListener('pn-cloud-status',showSync);showSync();
   if(location.origin!=='https://ryuu2577.github.io'||!window.supabase?.createClient){message('O simulado está disponível apenas no site autorizado.');return;}
   client=window.supabase.createClient(PROJECT,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
   async function load(session){
-    const stamp=++epoch;reset();panel.hidden=true;user=session?.user?.id||null;
+    const stamp=++epoch;sync.detach();reset();panel.hidden=true;user=session?.user?.id||null;
     if(!session){message('Inicia sessão para aceder aos simulados Premium.','A minha conta','conta.html');return;}
     message('A verificar o acesso…');
     try{const r=await request({action:'status'});if(stamp!==epoch)return;
       if(!['premium','sandbox'].includes(r.access)||!Array.isArray(r.categories)||r.total!==600)throw Error('Resposta inválida.');
       if(r.relevanceVersion!==1)throw Error('É necessário atualizar a função Premium antes de iniciar os simulados.');
       categories=r.categories;message(r.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');configure();
-      const kind=new URLSearchParams(location.search).get('review');if(kind==='mistakes'||kind==='saved'){history.replaceState(null,'',location.pathname);await review(kind);}
+      const firstSync=sync.attach(user,request);
+      const kind=new URLSearchParams(location.search).get('review');if(kind==='mistakes'||kind==='saved'){
+        panel.hidden=true;message('A sincronizar as perguntas para revisão…');
+        await firstSync;if(stamp!==epoch)return;
+        history.replaceState(null,'',location.pathname);panel.hidden=false;await review(kind);
+      }
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else message(err.message);}
   }
   client.auth.onAuthStateChange((event,session)=>{
     if(!['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))return;
     if(event==='SIGNED_IN'&&user&&session?.user?.id===user)return;
-    if(event==='SIGNED_OUT'){++epoch;user=null;reset();panel.hidden=true;}
+    if(event==='SIGNED_OUT'||(user&&session?.user?.id!==user)){++epoch;sync.detach();user=null;reset();panel.hidden=true;}
     setTimeout(()=>load(session),0);
   });
 })();
