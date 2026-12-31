@@ -2,9 +2,28 @@
 .dash-heading,.dash-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .dash-heading h1{margin:0 0 6px}.dash-heading p{margin:0}
 .dash-toolbar{border:1px solid var(--border);background:var(--surface);padding:10px 14px;border-radius:16px}
-.dash-tabs{display:flex;gap:8px;flex-wrap:wrap}
-.study-dashboard .dash-tabs button{border-radius:999px!important;min-height:42px;padding:8px 18px!important;line-height:1.3;box-shadow:none}
-.study-dashboard .dash-tabs button[aria-pressed=true]{background:linear-gradient(110deg,#087740,#b82237)!important;border-color:transparent!important;color:#fff!important}
+/* Matching pill geometry; override global button padding and clipping. */
+.dash-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,112px));gap:10px;align-items:center;width:234px;max-width:100%}
+.study-dashboard .dash-tabs button[data-scope]{
+  appearance:none;-webkit-appearance:none;box-sizing:border-box;
+  position:relative;display:flex;align-items:center;justify-content:center;
+  width:100%;height:44px;min-height:44px;min-width:0;margin:0;
+  padding:0 12px!important;border:1px solid var(--border)!important;
+  border-radius:999px!important;background:var(--surface-alt)!important;
+  background-clip:border-box!important;color:var(--text)!important;
+  font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap;
+  box-shadow:none!important;text-shadow:none;overflow:visible;
+  transform:none!important;filter:none!important;transition:background-color .15s,border-color .15s,opacity .15s;
+}
+.study-dashboard .dash-tabs button[data-scope][aria-pressed=true]{
+  background:linear-gradient(110deg,#087740 0%,#486c43 48%,#b82237 100%) border-box!important;
+  border:1px solid transparent!important;color:#fff!important;
+}
+.study-dashboard .dash-tabs button[data-scope]:hover:not(:disabled):not([aria-pressed=true]){border-color:var(--green)!important}
+.study-dashboard .dash-tabs button[data-scope]:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.study-dashboard .dash-tabs button[data-scope]:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){.dash-tabs{width:min(234px,100%);grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .dash-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .study-dashboard .card{margin:0;min-width:0}
 .dash-metric{display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
