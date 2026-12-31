@@ -23,10 +23,21 @@
       button.setAttribute('aria-label', value === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro');
     };
     apply(theme);
+    let themeFrame = 0;
     button.addEventListener('click', () => {
       const value = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      // Commit theme colours together, rather than animating the background
+      // while the foreground is already using the new theme.
+      cancelAnimationFrame(themeFrame);
+      root.classList.add('pn-theme-changing');
       apply(value);
       try { localStorage.setItem(key, value); } catch {}
+      themeFrame = requestAnimationFrame(() => {
+        themeFrame = requestAnimationFrame(() => {
+          root.classList.remove('pn-theme-changing');
+          themeFrame = 0;
+        });
+      });
     });
   });
 })();
@@ -37,7 +48,7 @@
   if (source && !document.querySelector('link[data-revision-nav]')) {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = new URL('revision-nav.css?v=171', source).href;
+    css.href = new URL('revision-nav.css?v=172', source).href;
     css.setAttribute('data-revision-nav', '');
     document.head.append(css);
   }

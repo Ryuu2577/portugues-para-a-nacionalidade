@@ -93,3 +93,12 @@
   .header-inner nav a.pn-revision-nav::after { animation: none; }
   .header-inner nav a.pn-revision-nav { transition: none; }
 }
+
+/* v1.7.2 — disable transitions only while the theme palette changes.
+   Keyframe animations (including glass shine) are intentionally untouched. */
+:root.pn-theme-changing,
+:root.pn-theme-changing *,
+:root.pn-theme-changing *::before,
+:root.pn-theme-changing *::after {
+  transition: none !important;
+}
