@@ -56,7 +56,7 @@
   }
   async function review(kind){
     const stamp=epoch;
-    const all=window.PNStudy.summary(user)[kind].map(r=>r.qid).filter(Number.isInteger);
+    const all=window.PNStudy.summary(user,'premium')[kind].map(r=>r.qid).filter(Number.isInteger);
     for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
     const ids=all.slice(0,100);
     if(!ids.length){message('Ainda não tens perguntas para rever.');return;}

@@ -55,7 +55,7 @@
     }else if(kind==='weak'){focusCats=ranked.slice(0,2).map(r=>r.category);}
     else if(kind==='priority'){focusCats=categories.slice();}
     else return null;
-    const all=latest(summary);
+    const all=latest(summary).filter(a=>!window.PNStudy.isNormal(a.qid));
     const review=all.filter(a=>!a.correct&&focusCats.includes(a.category)).sort((a,b)=>a.t-b.t);
     return {action:'study_plan',kind,count,categories:focusCats,review_ids:review.slice(0,15).map(a=>a.qid),seen_ids:all.map(a=>a.qid).slice(0,600)};
   }
