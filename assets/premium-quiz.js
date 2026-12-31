@@ -31,10 +31,11 @@
     reset();panel.hidden=false;
     const form=el('form','','card quiz-config'),fieldset=el('fieldset'),legend=el('legend','Categorias'), choices=el('div','','quiz-categories');
     fieldset.append(legend,choices);const inputs=[];
-    for(const c of categories){const label=el('label'),input=el('input');input.type='checkbox';input.checked=true;input.value=c.name;inputs.push(input);label.append(input,el('span',c.name+' · '+c.count));choices.append(label);}
+    for(const c of categories){const label=el('label'),input=el('input');input.type='checkbox';input.checked=true;input.value=c.name;inputs.push(input);label.append(input,el('span',c.name));choices.append(label);}
     function selectField(title,values,selected){const label=el('label',title),select=el('select');for(const [v,t] of values){const o=el('option',t);o.value=v;select.append(o);}select.value=selected;label.append(select);return [label,select];}
     const fields=el('div','','quiz-fields'),[difficultyLabel,difficulty]=selectField('Dificuldade',[['','Todas'],...Object.entries(levels)],''),[numberLabel,number]=selectField('Número de perguntas',[10,20,30,50,100].map(n=>[n.toString(),n.toString()]),'20');
-    fields.append(difficultyLabel,numberLabel);
+    const [relevanceLabel,relevance]=selectField('Relevância temática',[['','Todas'],['alta','Alta'],['media','Média'],['complementar','Complementar']],'');
+    fields.append(difficultyLabel,relevanceLabel,numberLabel);
     const timeLabel=el('label'),time=el('input');time.type='checkbox';timeLabel.append(time,el('span',' Cronometrado (30 minutos)'));
     const start=el('button','Começar simulado');start.type='submit';const hint=el('p','','muted');hint.setAttribute('role','status');
     form.append(fieldset,fields,timeLabel,hint,start);panel.append(form);
@@ -44,7 +45,7 @@
       if(!selected.length){hint.textContent='Seleciona pelo menos uma categoria.';return;}
       const stamp=epoch;busy=true;start.disabled=true;hint.textContent='A preparar perguntas…';
       try{
-        const r=await request({action:'start',categories:selected,level:difficulty.value,count:Number(number.value)});
+        const r=await request({action:'start',categories:selected,level:difficulty.value,relevance:relevance.value,count:Number(number.value)});
         if(stamp!==epoch)return;
         if(!Array.isArray(r.questions)||!r.questions.length)throw Error('Não foram recebidas perguntas válidas.');
         questions=r.questions;answers=new Map();index=0;deadline=time.checked?Date.now()+30*60000:0;expired=false;mode='quiz';busy=false;
@@ -62,7 +63,7 @@
   function renderQuestion(){
     panel.replaceChildren();
     const q=questions[index];if(!q)return;
-    const card=el('div','','card');card.append(el('span',q.category+' · '+(levels[q.level]||q.level),'tag'));
+    const card=el('div','','card');card.append(el('span',q.category+' · '+(levels[q.level]||q.level),'tag')); window.PNRelevance.appendBadge(card,q.relevance);
     const meta=el('p','Pergunta '+(index+1)+' de '+questions.length+' · '+answers.size+' respondidas'),clock=el('strong');clock.id='premium-clock';meta.append(clock);
     const progress=el('progress');progress.max=questions.length;progress.value=answers.size;
     card.append(meta,progress,el('h2',q.question));
@@ -100,7 +101,7 @@
     score.append(button('Novo simulado',configure));panel.append(score,el('h2','Rever respostas'));
     for(const r of data.results){
       const detail=el('details','','card quiz-review');if(!r.correct)detail.open=true;
-      detail.append(el('summary',(r.correct?'✓ ':'✗ ')+r.question),el('p','A tua resposta: '+(r.answer??'Não respondida'),r.correct?'correct-text':'wrong-text'),el('p','Resposta correta: '+r.correctAnswer,'correct-text'),el('p',r.explanation));panel.append(detail);
+      detail.append(el('summary',(r.correct?'✓ ':'✗ ')+r.question),el('p','A tua resposta: '+(r.answer??'Não respondida'),r.correct?'correct-text':'wrong-text'),el('p','Resposta correta: '+r.correctAnswer,'correct-text'),el('p',r.explanation));window.PNRelevance.appendBadge(detail,r.relevance);window.PNRelevance.appendContext(detail,r.category,r.relevance);panel.append(detail);
     }
   }
   if(location.origin!=='https://ryuu2577.github.io'||!window.supabase?.createClient){message('O simulado está disponível apenas no site autorizado.');return;}
@@ -111,6 +112,7 @@
     message('A verificar o acesso…');
     try{const r=await request({action:'status'});if(stamp!==epoch)return;
       if(!['premium','sandbox'].includes(r.access)||!Array.isArray(r.categories)||r.total!==600)throw Error('Resposta inválida.');
+      if(r.relevanceVersion!==1)throw Error('É necessário atualizar a função Premium antes de iniciar os simulados.');
       categories=r.categories;message(r.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');configure();
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else message(err.message);}
   }

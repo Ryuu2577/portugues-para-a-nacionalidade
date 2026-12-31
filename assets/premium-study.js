@@ -29,7 +29,7 @@
       const card=element('article','','card');card.id='exp-'+x.id;
       if(x.id===selected)card.classList.add('study-selected');
       card.append(element('span',x.category,'tag'),element('h2',x.question),element('p','Resposta: '+x.answer,'study-answer'),element('p',x.explanation),block('Exemplo',x.example,'study-example'),block('Dica de estudo',x.tip,'study-tip'));
-      list.append(card);
+      window.PNRelevance.appendForId(card,x.id,x.category);list.append(card);
     }
   }
   if(location.origin!=='https://ryuu2577.github.io'||!window.supabase?.createClient){message('A biblioteca só está disponível no site autorizado.');return;}
