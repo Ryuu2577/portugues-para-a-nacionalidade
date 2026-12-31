@@ -2,7 +2,7 @@
   'use strict';
   const prefix='pn-study-v13:';
   const key=uid=>prefix+(uid?'premium:'+uid:'device');
-  const blank=()=>({answers:{},tests:{},saved:{},bookmarks:{}});
+  const blank=()=>({answers:{},tests:{},saved:{},bookmarks:{},plan:null});
   function read(uid){
     try{
       const d=JSON.parse(localStorage.getItem(key(uid)));
@@ -11,6 +11,7 @@
         d.bookmarks={};
         for(const [k,v] of Object.entries(d.saved))d.bookmarks[k]={...v,active:true,op:'legacy-'+k};
       }
+      if(!d.plan)d.plan=null;
       return d;
     }catch{return blank();}
   }
@@ -59,10 +60,17 @@
     if(!days.has(day(cursor)))cursor.setDate(cursor.getDate()-1);
     let count=0;while(days.has(day(cursor))){count++;cursor.setDate(cursor.getDate()-1);}return count;
   }
+  function setPlan(uid,duration,daily,active=true){
+    if(!uid||![7,15,30].includes(duration)||![5,10,15,20,30,50].includes(daily))return false;
+    return change(uid,d=>{
+      const t=Math.max(Date.now(),(d.plan?.t||0)+1);
+      d.plan={active,duration,daily,startDay:active?day(Date.now()):(d.plan?.startDay||day(Date.now())),t,op:id()};
+    });
+  }
   function exportCloud(uid){
     if(!uid)throw Error('Conta não autorizada');
     const d=read(uid);
-    return {answers:d.answers,tests:d.tests,bookmarks:d.bookmarks};
+    return {answers:d.answers,tests:d.tests,bookmarks:d.bookmarks,plan:d.plan};
   }
   function applyCloud(uid,cloud){
     if(!uid||!cloud||!cloud.answers||!cloud.tests||!cloud.bookmarks)return false;
@@ -75,6 +83,8 @@
       const old=d.bookmarks[k];
       if(!old||v.t>old.t||(v.t===old.t&&v.op>old.op))d.bookmarks[k]=v;
     }
+    const plan=cloud.plan;
+    if(plan&&(!d.plan||plan.t>d.plan.t||(plan.t===d.plan.t&&plan.op>d.plan.op)))d.plan=plan;
     d.saved={};
     for(const [k,v] of Object.entries(d.bookmarks))if(v.active)d.saved[k]={qid:v.qid,category:v.category,t:v.t};
     try{
@@ -86,5 +96,5 @@
       return true;
     }catch{return false;}
   }
-  window.PNStudy={id,read,answer,finish,toggle,bookmark,summary,streak,day,exportCloud,applyCloud};
+  window.PNStudy={id,read,answer,finish,toggle,bookmark,summary,streak,day,exportCloud,applyCloud,setPlan};
 })();

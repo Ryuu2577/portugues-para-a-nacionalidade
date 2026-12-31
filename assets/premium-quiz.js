@@ -70,6 +70,21 @@
       message('Revisão Premium · '+questions.length+' perguntas.');renderQuestion();
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else{configure();message(err.message);}}
   }
+  async function planned(kind){
+    const stamp=epoch,plan=window.PNStudy.read(user).plan;
+    const config=window.PNPlan.recommendation(kind,plan,window.PNStudy.summary(user),categories.map(c=>c.name));
+    if(!config){configure();message('Cria ou renova o plano no painel de progresso.','O teu progresso','progresso.html?view=premium');return;}
+    panel.hidden=true;message('A preparar treino personalizado…');
+    try{
+      const r=await request(config);
+      if(stamp!==epoch)return;
+      if(!Array.isArray(r.questions)||!r.questions.length)throw Error('Não foram recebidas perguntas válidas.');
+      studyId=window.PNStudy.id();
+      studyMode=({day:'Plano inteligente',weak:'Reforço por categoria',priority:'Alta relevância'})[kind];
+      questions=r.questions;answers=new Map();index=0;deadline=0;expired=false;mode='quiz';panel.hidden=false;
+      message(studyMode+' · '+questions.length+' perguntas.');renderQuestion();
+    }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else{configure();message(err.message);}}
+  }
   function tick(){
     if(!deadline||mode!=='quiz')return;
     const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000)),clock=document.getElementById('premium-clock');
@@ -116,7 +131,7 @@
     for(const c of [...new Set(data.results.map(r=>r.category))]){
       const group=data.results.filter(r=>r.category===c),row=el('div','','quiz-result-row');row.append(el('span',c),el('strong',group.filter(r=>r.correct).length+'/'+group.length));score.append(row);
     }
-    const dashboard=el('a','Ver o meu progresso','btn secondary');dashboard.href='progresso.html';const links=el('div','','actions');links.append(button('Novo simulado',configure),dashboard);score.append(links);panel.append(score,el('h2','Rever respostas'));
+    const dashboard=el('a','Ver o meu progresso','btn secondary');dashboard.href='progresso.html?view=premium';const links=el('div','','actions');links.append(button('Novo simulado',configure),dashboard);score.append(links);panel.append(score,el('h2','Rever respostas'));
     for(const r of data.results){
       const detail=el('details','','card quiz-review');if(!r.correct)detail.open=true;
       detail.append(el('summary',(r.correct?'✓ ':'✗ ')+r.question),el('p','A tua resposta: '+(r.answer??'Não respondida'),r.correct?'correct-text':'wrong-text'),el('p','Resposta correta: '+r.correctAnswer,'correct-text'),el('p',r.explanation));window.PNRelevance.appendBadge(detail,r.relevance);window.PNRelevance.appendContext(detail,r.category,r.relevance);detail.append(window.PNStudy.bookmark(user,r.id,r.category));panel.append(detail);
@@ -144,10 +159,13 @@
       if(r.relevanceVersion!==1)throw Error('É necessário atualizar a função Premium antes de iniciar os simulados.');
       categories=r.categories;message(r.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');configure();
       const firstSync=sync.attach(user,request);
-      const kind=new URLSearchParams(location.search).get('review');if(kind==='mistakes'||kind==='saved'){
-        panel.hidden=true;message('A sincronizar as perguntas para revisão…');
+      const params=new URLSearchParams(location.search),kind=params.get('review'),planKind=params.get('plan');
+      if(['day','weak','priority'].includes(planKind)&&r.planVersion!==1){message('Atualiza a função Premium para usar o plano inteligente.');return;}
+      if(kind==='mistakes'||kind==='saved'||['day','weak','priority'].includes(planKind)){
+        panel.hidden=true;message('A sincronizar o teu progresso…');
         await firstSync;if(stamp!==epoch)return;
-        history.replaceState(null,'',location.pathname);panel.hidden=false;await review(kind);
+        history.replaceState(null,'',location.pathname);panel.hidden=false;
+        if(['day','weak','priority'].includes(planKind))await planned(planKind);else await review(kind);
       }
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else message(err.message);}
   }

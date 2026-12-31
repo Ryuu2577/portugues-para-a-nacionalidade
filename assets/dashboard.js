@@ -1,8 +1,8 @@
 (() => {
   'use strict';
-  const root=document.getElementById('main'), store=window.PNStudy, sync=window.PNSync;
+  const root=document.getElementById('main'), store=window.PNStudy, sync=window.PNSync, planner=window.PNPlan;
   if(!root||!store)return;
-  let uid=null, scope='free', epoch=0, authState='A verificar a conta…', error='';
+  let uid=null, scope='free', epoch=0, authState='A verificar a conta…', error='', planReady=false;
   const categoryPaths=Object.fromEntries(cats.map((c,i)=>[c,paths[i]+'.html']));
   const pct=(n,d)=>d?Math.round(n/d*100):0;
   const fmt=t=>new Intl.DateTimeFormat('pt-PT',{dateStyle:'short',timeStyle:'short'}).format(new Date(t));
@@ -21,6 +21,7 @@
       ${active?`<section class="card dash-cloud"><div><h2>Sincronização na nuvem</h2><p class="muted" id="cloud-state" role="status"></p></div><button type="button" class="secondary" id="cloud-sync">Sincronizar agora</button></section>`:''}
       ${error?'<p role="alert" class="notice">'+escText(error)+'</p>':''}
       <div class="dash-metrics">${cards.map(([label,value,description])=>`<article class="card dash-metric"><span class="muted">${label}</span><strong>${value}</strong><small>${description}</small></article>`).join('')}</div>
+      ${studyPlan(active,s)}
       <div class="dash-columns"><section class="card dash-card"><h2>Desempenho por categoria</h2><p class="muted">Taxa de acerto nas respostas dadas.</p>${cats.map(c=>{const a=s.categories[c];return `<div class="dash-category"><div><span>${escText(c)}</span><strong>${a?pct(a.correct,a.total)+'%':'—'}</strong></div><progress value="${a?a.correct:0}" max="${a?a.total:1}"></progress><small>${a?a.total+' respostas':'Ainda não praticada'}</small></div>`;}).join('')}</section>
       <section class="card dash-card"><h2>Hábitos de estudo</h2><p class="muted">Últimos sete dias · dias com respostas registadas.</p><div class="dash-week">${days.map(d=>`<div><span class="dash-day ${d.active?'done':''}" aria-label="${d.active?'Estudado':'Sem estudo'}">${d.active?'✓':'·'}</span><small>${d.label}</small></div>`).join('')}</div><hr><h3>Próximo passo</h3><p>${worst?'Reforça '+escText(worst[0])+', a categoria com menor taxa de acerto (pelo menos três respostas).':'Responde a mais perguntas para receberes uma recomendação baseada no desempenho.'}</p><a class="btn secondary" href="${active?'simulado-premium.html':worst?categoryPaths[worst[0]]:'personalizado.html'}">Praticar agora</a></section></div>
       <div class="dash-columns"><section class="card dash-card"><h2>Rever erros <span class="dash-count">${s.mistakes.length}</span></h2><p class="muted">Perguntas cuja última resposta foi incorreta. Acertar numa revisão remove-as desta lista.</p><a class="btn secondary dash-review" data-review="mistakes" href="${reviewLink('mistakes')}" ${s.mistakes.length?'':'aria-disabled="true"'}>Rever perguntas incorretas</a>${list(s.mistakes,active,false)}</section>
@@ -30,10 +31,59 @@
       <p class="muted dash-note">O histórico detalhado começa na versão 1.3. As atividades do separador Gratuito permanecem neste navegador; o histórico dos simulados Premium é sincronizado com a conta, quando existe ligação à internet.</p>
     </section>`;
     paintCloud();
+    const daily=document.getElementById('free-goal');
+    if(daily)daily.onchange=()=>{if(!planner.setFreeGoal(Number(daily.value)))error='Não foi possível guardar a meta.';render();};
+    const planForm=document.getElementById('study-plan-form');
+    if(planForm)planForm.onsubmit=e=>{
+      e.preventDefault();if(!active||uid!==active||!planReady)return;
+      const duration=Number(document.getElementById('plan-duration').value),goal=Number(document.getElementById('plan-goal').value);
+      if(store.read(active).plan?.active&&!confirm('Iniciar um novo plano? O histórico de estudo será mantido.'))return;
+      if(store.setPlan(active,duration,goal)){sync.syncNow();}else error='Não foi possível guardar o plano.';
+      render();
+    };
+    const stopPlan=document.getElementById('stop-plan');
+    if(stopPlan)stopPlan.onclick=()=>{
+      if(!active||uid!==active||!planReady||!confirm('Terminar o plano atual? O histórico de estudo será mantido.'))return;
+      const plan=store.read(active).plan;
+      if(plan?.active&&store.setPlan(active,plan.duration,plan.daily,false))sync.syncNow();else error='Não foi possível terminar o plano.';
+      render();
+    };
     const cloudButton=document.getElementById('cloud-sync');if(cloudButton)cloudButton.onclick=()=>sync.syncNow();
     root.querySelectorAll('[data-scope]').forEach(b=>b.onclick=()=>{scope=b.dataset.scope;render();});
     root.querySelectorAll('[data-review]').forEach(a=>a.onclick=e=>{const entries=s[a.dataset.review];if(!entries.length){e.preventDefault();return;}if(!active){e.preventDefault();const pool=entries.map(r=>byId.get(r.qid)).filter(Boolean);if(pool.length)start(pool,Math.min(pool.length,100));}});
     root.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(store.toggle(active,Number(b.dataset.remove),b.dataset.cat))render();});
+  }
+  function studyPlan(active,s){
+    const today=planner.today(),answered=planner.counts(s)[today]||0;
+    const selectOptions=(choices,value,suffix='')=>choices.map(n=>`<option value="${n}" ${n===value?'selected':''}>${n}${suffix}</option>`).join('');
+    const dailyCard=(goal,link,config)=>`<section class="card plan-daily"><div class="plan-row"><div><h2>Meta diária</h2><p class="muted">Respostas registadas hoje</p></div><strong class="plan-number">${answered}<span> / ${goal}</span></strong></div><progress value="${Math.min(answered,goal)}" max="${goal}"></progress><p class="plan-progress-text">${answered>=goal?'✓ Meta de hoje atingida!':'Faltam '+(goal-answered)+' respostas para a tua meta.'}</p>${config||''}<a class="btn secondary" href="${link}">Praticar agora</a></section>`;
+    if(!active){
+      const goal=planner.freeGoal();
+      return `<div class="dash-columns">${dailyCard(goal,'personalizado.html',`<label class="plan-field" for="free-goal">Meta de perguntas por dia<select id="free-goal">${selectOptions(planner.goals,goal,' perguntas')}</select></label>`)}
+        <section class="card plan-promo"><h2>Plano de estudo inteligente</h2><p>Cria um plano de 7, 15 ou 30 dias, com perguntas ajustadas ao teu desempenho e revisão automática dos teus erros.</p><p class="muted">Disponível com Premium nos simulados exclusivos.</p><a class="btn" href="premium.html">Conhecer Premium</a></section></div>`;
+    }
+    if(!planReady)return '<section class="card"><h2>Plano de estudo inteligente</h2><p class="muted">Atualiza a função Premium para utilizar os novos planos.</p></section>';
+    const plan=store.read(active).plan, hasPlan=!!plan?.active;
+    const progress=hasPlan?planner.progress(plan,s,today):null;
+    const current=hasPlan&&!progress.ended&&!progress.notStarted;
+    const chosen=hasPlan?plan.daily:15;
+    const readiness=planner.readiness(s,cats);
+    const focus=current?planner.focus(s,cats,progress.index):[];
+    const calendar=hasPlan?`<div class="plan-calendar">${progress.calendar.map(d=>`<div class="plan-day ${d.done?'complete':''} ${d.day===today?'today':''}" aria-label="Dia ${d.index+1}: ${d.answered} de ${plan.daily} respostas"><span>Dia ${d.index+1}</span><strong>${d.done?'✓':Math.min(d.answered,plan.daily)+'/'+plan.daily}</strong></div>`).join('')}</div>`:'';
+    const dateFmt=d=>new Intl.DateTimeFormat('pt-PT',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
+    const form=`<form id="study-plan-form" class="plan-config"><label class="plan-field" for="plan-duration">Duração<select id="plan-duration">${selectOptions(planner.durations,plan?.duration||15,' dias')}</select></label><label class="plan-field" for="plan-goal">Perguntas por dia<select id="plan-goal">${selectOptions(planner.goals,chosen,' perguntas')}</select></label><button type="submit">${hasPlan?'Iniciar novo plano':'Criar plano'}</button>${hasPlan?'<button type="button" class="secondary" id="stop-plan">Terminar plano</button>':''}</form>`;
+    return `<div class="dash-columns">${dailyCard(chosen,current?'simulado-premium.html?plan=day':'simulado-premium.html','')}
+      <section class="card plan-readiness"><h2>Índice de preparação</h2><p class="muted">Indicador do teu desempenho nesta plataforma</p>
+        <div class="plan-row"><strong class="plan-number">${readiness.score===null?'—':readiness.score+' / 100'}</strong><span class="muted">${readiness.total} perguntas distintas</span></div>
+        <progress value="${readiness.score??0}" max="100"></progress><p>${readiness.score===null?'São necessárias pelo menos 20 perguntas distintas e 3 categorias com 3 ou mais perguntas cada.':'Taxa de acerto (última resposta) '+readiness.accuracy+'% · '+readiness.covered+'/6 categorias com pelo menos 5 perguntas distintas.'}</p>
+        <small>80% taxa de acerto + 20% proporção das categorias com pelo menos 5 perguntas distintas. Não é uma nota de exame, previsão de aprovação ou certificação.</small></section></div>
+      <section class="card plan-main"><div class="plan-row"><div><h2>Plano de estudo inteligente</h2><p class="muted">${hasPlan?dateFmt(plan.startDay)+' – '+dateFmt(planner.addDays(plan.startDay,plan.duration-1)):'Define uma rotina adaptada ao teu tempo e desempenho.'}</p></div>${hasPlan?`<span class="plan-pill">${progress.ended?'Período terminado':progress.notStarted?'Agendado':'Dia '+(progress.index+1)+' de '+plan.duration}</span>`:''}</div>
+        ${hasPlan?`<p><strong>${progress.complete} de ${plan.duration}</strong> dias com meta atingida</p><progress value="${progress.complete}" max="${plan.duration}"></progress>${calendar}`:''}
+        ${current?`<div class="plan-today"><div><h3>Foco de hoje</h3><p>${focus.map(escText).join(' · ')}</p><small>Rotação de temas, perguntas ainda não praticadas e revisão automática de erros.</small></div><a class="btn" href="simulado-premium.html?plan=day">${progress.remaining?'Treinar '+progress.remaining+' perguntas':'Praticar mais'}</a></div>`:''}
+        ${form}<small class="muted">As metas são contadas por dia de calendário. Iniciar um novo plano não apaga o histórico; as configurações sincronizam com a conta.</small>
+      </section>
+      <div class="dash-columns"><section class="card plan-promo"><h2>Reforçar pontos fracos</h2><p>${planner.ranking(s,cats).slice(0,2).map(r=>escText(r.category)).join(' · ')}</p><p class="muted">Uma seleção adaptada às categorias menos praticadas ou com menor desempenho.</p><a class="btn secondary" href="simulado-premium.html?plan=weak">Treino adaptativo</a></section>
+      <section class="card plan-promo"><h2>Praticar alta relevância</h2><p>Treina perguntas com maior alinhamento temático provisório, privilegiando material ainda não praticado.</p><p class="muted">Não é uma previsão da prova oficial.</p><a class="btn secondary" href="simulado-premium.html?plan=priority">Treinar relevância alta</a></section></div>`;
   }
   function paintCloud(){
     const state=sync.status(),node=document.getElementById('cloud-state'),btn=document.getElementById('cloud-sync');
@@ -54,13 +104,13 @@
   const project='https://ngdjipshgmifieqxbenp.supabase.co',key='sb_publishable_mzGxIqSt9sf4GOZdd5lnSQ_UOAEln08';
   const client=window.supabase.createClient(project,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
   async function check(session){
-    const stamp=++epoch;sync.detach();uid=null;scope='free';authState=session?'A verificar Premium…':'Sem sessão iniciada';render();
+    const stamp=++epoch;sync.detach();uid=null;planReady=false;scope='free';authState=session?'A verificar Premium…':'Sem sessão iniciada';render();
     if(!session)return;
     try{
       const res=await fetch(project+'/functions/v1/premium-quiz',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'status'}),cache:'no-store',signal:AbortSignal.timeout(15000)});
       const data=await res.json();if(stamp!==epoch)return;
       if(res.ok&&['premium','sandbox'].includes(data.access)){
-        uid=session.user.id;authState=data.access==='sandbox'?'Premium de teste ativo':'Premium ativo';
+        uid=session.user.id;planReady=data.planVersion===1;if(new URLSearchParams(location.search).get('view')==='premium')scope='premium';authState=data.access==='sandbox'?'Premium de teste ativo':'Premium ativo';
         const owner=uid;
         sync.attach(owner,async body=>{
           const {data:current,error}=await client.auth.getSession();
@@ -75,5 +125,5 @@
       else authState=res.status===403?'Plano gratuito':'Não foi possível verificar Premium';
     }catch{if(stamp!==epoch)return;authState='Não foi possível verificar Premium';}render();
   }
-  client.auth.onAuthStateChange((event,session)=>{if(!['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))return;if(event==='SIGNED_IN'&&uid===session?.user?.id)return;if(event==='SIGNED_OUT'||(uid&&session?.user?.id!==uid)){++epoch;sync.detach();uid=null;scope='free';authState=session?'A verificar a conta…':'Sem sessão iniciada';render();}setTimeout(()=>check(session),0);});
+  client.auth.onAuthStateChange((event,session)=>{if(!['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))return;if(event==='SIGNED_IN'&&uid===session?.user?.id)return;if(event==='SIGNED_OUT'||(uid&&session?.user?.id!==uid)){++epoch;sync.detach();uid=null;planReady=false;scope='free';authState=session?'A verificar a conta…':'Sem sessão iniciada';render();}setTimeout(()=>check(session),0);});
 })();
