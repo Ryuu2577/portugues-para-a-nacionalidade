@@ -3,12 +3,12 @@
   const status=document.getElementById('quiz-status'),panel=document.getElementById('quiz-panel');
   if(!status||!panel)return;
   const levels={B:'Inicial',I:'Intermédia',A:'Avançada'};
-  let client,user=null,epoch=0,categories=[],questions=[],answers=new Map(),index=0,deadline=0,timer=null,busy=false,expired=false,mode='setup';
+  let client,user=null,epoch=0,categories=[],questions=[],answers=new Map(),index=0,deadline=0,timer=null,busy=false,expired=false,mode='setup',studyId=null,studyMode='Premium';
   function el(tag,text='',cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
   function button(text,fn,cls=''){const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;}
   function message(text,link,href){status.textContent=text;if(link){const a=el('a',link);a.href=href;a.style.display='block';status.append(a);}}
   function clearTimer(){if(timer!==null)clearInterval(timer);timer=null;}
-  function reset(){clearTimer();questions=[];answers.clear();index=0;deadline=0;expired=false;busy=false;mode='setup';panel.replaceChildren();}
+  function reset(){clearTimer();questions=[];answers.clear();index=0;deadline=0;expired=false;busy=false;mode='setup';studyId=null;studyMode='Premium';panel.replaceChildren();}
   async function request(body){
     const uid=user,stamp=epoch;
     const {data,error}=await client.auth.getSession();
@@ -48,11 +48,27 @@
         const r=await request({action:'start',categories:selected,level:difficulty.value,relevance:relevance.value,count:Number(number.value)});
         if(stamp!==epoch)return;
         if(!Array.isArray(r.questions)||!r.questions.length)throw Error('Não foram recebidas perguntas válidas.');
-        questions=r.questions;answers=new Map();index=0;deadline=time.checked?Date.now()+30*60000:0;expired=false;mode='quiz';busy=false;
+        studyId=window.PNStudy.id();studyMode=time.checked?'Premium cronometrado':'Premium';questions=r.questions;answers=new Map();index=0;deadline=time.checked?Date.now()+30*60000:0;expired=false;mode='quiz';busy=false;
         message('Simulado Premium · Responde ao teu ritmo e revê a correção no final.');
         renderQuestion();if(deadline)timer=setInterval(tick,500);
       }catch(err){if(stamp!==epoch)return;if(err.denied){denied();return;}hint.textContent=err.message;busy=false;start.disabled=false;}
     });
+  }
+  async function review(kind){
+    const stamp=epoch;
+    const all=window.PNStudy.summary(user)[kind].map(r=>r.qid).filter(Number.isInteger);
+    for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
+    const ids=all.slice(0,100);
+    if(!ids.length){message('Ainda não tens perguntas para rever.');return;}
+    panel.hidden=true;message('A preparar a revisão Premium…');
+    try{
+      const r=await request({action:'review',ids});
+      if(stamp!==epoch)return;
+      if(!Array.isArray(r.questions)||!r.questions.length)throw Error('Não foi possível carregar a revisão.');
+      studyId=window.PNStudy.id();studyMode=kind==='saved'?'Guardadas Premium':'Revisão Premium';
+      questions=r.questions;answers=new Map();index=0;deadline=0;expired=false;mode='quiz';panel.hidden=false;
+      message('Revisão Premium · '+questions.length+' perguntas.');renderQuestion();
+    }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else{configure();message(err.message);}}
   }
   function tick(){
     if(!deadline||mode!=='quiz')return;
@@ -63,7 +79,7 @@
   function renderQuestion(){
     panel.replaceChildren();
     const q=questions[index];if(!q)return;
-    const card=el('div','','card');card.append(el('span',q.category+' · '+(levels[q.level]||q.level),'tag')); window.PNRelevance.appendBadge(card,q.relevance);
+    const card=el('div','','card');card.append(el('span',q.category+' · '+(levels[q.level]||q.level),'tag')); window.PNRelevance.appendBadge(card,q.relevance);card.append(window.PNStudy.bookmark(user,q.id,q.category));
     const meta=el('p','Pergunta '+(index+1)+' de '+questions.length+' · '+answers.size+' respondidas'),clock=el('strong');clock.id='premium-clock';meta.append(clock);
     const progress=el('progress');progress.max=questions.length;progress.value=answers.size;
     card.append(meta,progress,el('h2',q.question));
@@ -88,7 +104,9 @@
       const data=await request({action:'grade',answers:questions.map(q=>({id:q.id,answer:answers.get(q.id)??null}))});
       if(stamp!==epoch)return;
       if(!Array.isArray(data.results)||data.total!==questions.length)throw Error('Resultado inválido. Tenta novamente.');
-      busy=false;mode='result';renderResult(data);
+      const rows=data.results.filter(r=>r.answer!==null).map(r=>({qid:r.id,category:r.category,correct:r.correct}));
+      const stored=window.PNStudy.finish(user,studyId,{mode:studyMode,total:data.total,answered:rows.length,correct:data.correct},rows);
+      busy=false;mode='result';renderResult(data);if(!stored)message('Simulado concluído, mas o navegador não conseguiu guardar o progresso.');
     }catch(err){if(stamp!==epoch)return;if(err.denied){denied();return;}busy=false;message(err.message+' As respostas continuam disponíveis para nova tentativa.');renderQuestion();if(deadline&&!expired)timer=setInterval(tick,500);}
   }
   function renderResult(data){
@@ -98,10 +116,10 @@
     for(const c of [...new Set(data.results.map(r=>r.category))]){
       const group=data.results.filter(r=>r.category===c),row=el('div','','quiz-result-row');row.append(el('span',c),el('strong',group.filter(r=>r.correct).length+'/'+group.length));score.append(row);
     }
-    score.append(button('Novo simulado',configure));panel.append(score,el('h2','Rever respostas'));
+    const dashboard=el('a','Ver o meu progresso','btn secondary');dashboard.href='progresso.html';const links=el('div','','actions');links.append(button('Novo simulado',configure),dashboard);score.append(links);panel.append(score,el('h2','Rever respostas'));
     for(const r of data.results){
       const detail=el('details','','card quiz-review');if(!r.correct)detail.open=true;
-      detail.append(el('summary',(r.correct?'✓ ':'✗ ')+r.question),el('p','A tua resposta: '+(r.answer??'Não respondida'),r.correct?'correct-text':'wrong-text'),el('p','Resposta correta: '+r.correctAnswer,'correct-text'),el('p',r.explanation));window.PNRelevance.appendBadge(detail,r.relevance);window.PNRelevance.appendContext(detail,r.category,r.relevance);panel.append(detail);
+      detail.append(el('summary',(r.correct?'✓ ':'✗ ')+r.question),el('p','A tua resposta: '+(r.answer??'Não respondida'),r.correct?'correct-text':'wrong-text'),el('p','Resposta correta: '+r.correctAnswer,'correct-text'),el('p',r.explanation));window.PNRelevance.appendBadge(detail,r.relevance);window.PNRelevance.appendContext(detail,r.category,r.relevance);detail.append(window.PNStudy.bookmark(user,r.id,r.category));panel.append(detail);
     }
   }
   if(location.origin!=='https://ryuu2577.github.io'||!window.supabase?.createClient){message('O simulado está disponível apenas no site autorizado.');return;}
@@ -114,6 +132,7 @@
       if(!['premium','sandbox'].includes(r.access)||!Array.isArray(r.categories)||r.total!==600)throw Error('Resposta inválida.');
       if(r.relevanceVersion!==1)throw Error('É necessário atualizar a função Premium antes de iniciar os simulados.');
       categories=r.categories;message(r.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');configure();
+      const kind=new URLSearchParams(location.search).get('review');if(kind==='mistakes'||kind==='saved'){history.replaceState(null,'',location.pathname);await review(kind);}
     }catch(err){if(stamp!==epoch)return;if(err.denied)denied();else message(err.message);}
   }
   client.auth.onAuthStateChange((event,session)=>{
