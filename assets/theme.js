@@ -48,7 +48,7 @@
   if (source && !document.querySelector('link[data-revision-nav]')) {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = new URL('revision-nav.css?v=172', source).href;
+    css.href = new URL('revision-nav.css?v=222', source).href;
     css.setAttribute('data-revision-nav', '');
     document.head.append(css);
   }
@@ -100,4 +100,51 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addRevisionLink, { once: true });
   else addRevisionLink();
+})();
+
+/* v2.2.2 — compact, accessible achievements and account shortcuts. */
+(() => {
+  function addIconLinks() {
+    const nav = document.querySelector('header .header-inner nav');
+    if (!nav) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const icons = [
+      {href:'conquistas.html', label:'Conquistas', type:'trophy',
+       paths:['M8 3h8v6a4 4 0 0 1-8 0V3Z','M8 5H4v2a4 4 0 0 0 4 4','M16 5h4v2a4 4 0 0 1-4 4','M12 13v5','M8 21h8','M9 18h6']},
+      {href:'conta.html', label:'A minha conta', type:'profile',
+       paths:['M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z','M5 20v-1a7 7 0 0 1 14 0v1']}
+    ];
+    const page = location.pathname.split('/').pop();
+    for (const {href,label,type,paths} of icons) {
+      let link = nav.querySelector('a[href="'+href+'"]');
+      if (!link) {
+        link = document.createElement('a');
+        link.href = href;
+        const account = nav.querySelector('a[href="conta.html"]');
+        if (type==='trophy' && account) nav.insertBefore(link,account);
+        else nav.append(link);
+      }
+      link.classList.add('pn-icon-nav');
+      link.classList.add('pn-'+type+'-nav');
+      link.setAttribute('aria-label',label);
+      link.setAttribute('title',label);
+      if (!link.querySelector('.pn-nav-glyph')) {
+        const svg = document.createElementNS(ns,'svg');
+        for (const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'})) svg.setAttribute(k,v);
+        svg.classList.add('pn-nav-glyph');
+        for (const d of paths) {
+          const path = document.createElementNS(ns,'path');
+          path.setAttribute('d',d);
+          svg.append(path);
+        }
+        link.replaceChildren(svg);
+      }
+      if (page===href) {
+        nav.querySelectorAll('[aria-current="page"]').forEach(a=>{if(a!==link)a.removeAttribute('aria-current');});
+        link.setAttribute('aria-current','page');
+      } else link.removeAttribute('aria-current');
+    }
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',addIconLinks,{once:true});
+  else addIconLinks();
 })();

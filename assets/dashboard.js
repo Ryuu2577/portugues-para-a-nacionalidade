@@ -4,6 +4,12 @@
   if(!root||!store)return;
   let readinessAnchorPending=location.hash==='#preparacao', achievementsAnchorPending=location.hash==='#conquistas';
   const achievementsPage=document.body?.dataset?.page==='achievements';
+  // Preserve old bookmarks from the former progress dashboard gallery.
+  if(!achievementsPage&&achievementsAnchorPending){
+    const view=new URLSearchParams(location.search).get('view');
+    location.replace('conquistas.html'+(['free','premium'].includes(view)?'?view='+view:''));
+    return;
+  }
   let medalFilter='all';
   let uid=null, scope='free', epoch=0, authState='A verificar a conta…', error='', planReady=false, unifiedReady=false;
   const categoryPaths=Object.fromEntries(cats.map((c,i)=>[c,paths[i]+'.html']));
@@ -35,7 +41,6 @@
       ${error?'<p role="alert" class="notice">'+escText(error)+'</p>':''}
       <div class="dash-metrics">${cards.map(([label,value,description])=>`<article class="card dash-metric"><span class="muted">${label}</span><strong>${value}</strong><small>${description}</small></article>`).join('')}</div>
       ${active?`<section class="card plan-promo"><div class="plan-row"><div><h2>Centro de Revisão</h2><p class="muted">Revisão espaçada, perguntas dominadas e erros recorrentes, num só lugar.</p></div><a class="btn" href="revisao.html">Abrir centro de revisão</a></div></section>`:''}
-      ${window.PNAchievements?.renderSummary?window.PNAchievements.renderSummary(s,cats,active&&learning?learning.snapshot().records:[],!!active):'<section class="card"><a class="btn secondary" href="conquistas.html">Ver conquistas</a></section>'}
       ${active&&learning?learningCard():''}
       ${active&&window.PNReadiness&&window.PNRevision?window.PNReadiness.render(s,cats,escText):''}
       ${studyPlan(active,s)}
@@ -53,10 +58,6 @@
     if(readinessAnchorPending&&active&&document.getElementById('preparacao')){
       readinessAnchorPending=false;
       requestAnimationFrame(()=>document.getElementById('preparacao')?.scrollIntoView?.({block:'start'}));
-    }
-    if(achievementsAnchorPending&&document.getElementById('conquistas')&&(active||new URLSearchParams(location.search).get('view')==='free'||!location.search.includes('view=premium'))){
-      achievementsAnchorPending=false;
-      requestAnimationFrame(()=>document.getElementById('conquistas')?.scrollIntoView?.({block:'start'}));
     }
     const importButton=document.getElementById('import-device');
     if(importButton)importButton.onclick=async()=>{

@@ -102,3 +102,68 @@
 :root.pn-theme-changing *::after {
   transition: none !important;
 }
+
+/* Conquistas & conta: round shortcuts that don't inherit gradient buttons. */
+.header-inner nav a.pn-icon-nav {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 !important;
+  border: 1px solid var(--border);
+  border-radius: 50% !important;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  color: var(--text);
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color .18s, border-color .18s, color .18s;
+}
+.header-inner nav a.pn-icon-nav .pn-nav-glyph {
+  display:block;
+  width:22px;
+  height:22px;
+  flex:0 0 22px;
+}
+.header-inner nav a.pn-trophy-nav {
+  color: #825909;
+  border-color: #b98b38;
+  background: #fff3da;
+}
+:root[data-theme="dark"] .header-inner nav a.pn-trophy-nav {
+  color: #ffcf77;
+  background: #3b2e19;
+  border-color: #8d6a32;
+}
+.header-inner nav a.pn-profile-nav:hover,
+.header-inner nav a.pn-profile-nav[aria-current="page"] {
+  color: var(--green);
+  border-color: var(--green);
+  background: color-mix(in srgb,var(--green) 12%,var(--surface));
+}
+.header-inner nav a.pn-trophy-nav:hover,
+.header-inner nav a.pn-trophy-nav[aria-current="page"] {
+  color: #624004;
+  border-color: #a2721f;
+  background: #ffe4a9;
+}
+:root[data-theme="dark"] .header-inner nav a.pn-trophy-nav:hover,
+:root[data-theme="dark"] .header-inner nav a.pn-trophy-nav[aria-current="page"] {
+  color: #ffe1a3;
+  background: #54401f;
+  border-color: #e6b45e;
+}
+.header-inner nav a.pn-icon-nav[aria-current="page"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.header-inner nav a.pn-icon-nav:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-inner nav a.pn-icon-nav { transition: none; }
+}
