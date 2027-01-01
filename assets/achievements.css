@@ -1,0 +1,38 @@
+/* Compact collection with original medal treatment; no global button overrides. */
+.study-dashboard .achievements-card{display:grid;gap:15px;min-width:0;border-top:3px solid var(--green);scroll-margin-top:100px}
+.achievements-card h2,.achievements-card h3,.achievements-card h4,.achievements-card p{margin:0}
+.achievement-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.achievement-heading h2{font-size:clamp(1.3rem,2.4vw,1.6rem)}
+.achievement-total{font-size:clamp(1.5rem,3vw,2.15rem);color:var(--green);font-weight:850;font-variant-numeric:tabular-nums}
+.achievement-total span{font-size:1rem;color:var(--muted)}
+.achievement-overall,.achievement-medal progress{width:100%;height:8px;margin:0}
+.achievement-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.achievement-mini{min-width:0;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--border);background:var(--surface-alt);border-radius:14px}
+.achievement-mini>div{min-width:0;display:grid;gap:4px;line-height:1.28}
+.achievement-mini strong{font-size:.92rem;overflow-wrap:anywhere}
+.achievement-mini small,.achievement-status,.achievement-medal small{font-size:.78rem;color:var(--muted)}
+.achievement-emblem{display:grid;place-items:center;flex:none;width:43px;aspect-ratio:1;border:2px solid var(--border);border-radius:50%;background:var(--surface);color:var(--muted);font-size:1.3rem;font-weight:800;line-height:1}
+.is-earned .achievement-emblem{color:#fff;border-color:#ffc57f;background:linear-gradient(145deg,#b07137,#704022);box-shadow:0 2px 6px #0002,inset 0 0 0 2px #ffffff42}
+.is-earned.tier-silver .achievement-emblem{color:#172126;background:linear-gradient(145deg,#e1edf0,#84989e);border-color:#cddde0}
+.is-earned.tier-gold .achievement-emblem{color:#47300a;background:linear-gradient(145deg,#ffe5a0,#c88c2e);border-color:#f5cd70}
+.is-earned .achievement-status,.is-earned.achievement-mini small{color:var(--green);font-weight:700}
+.achievement-medal.is-earned{border-color:color-mix(in srgb,var(--green) 55%,var(--border))}
+.achievement-next,.achievement-offer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;background:var(--surface-alt);border:1px solid var(--border);border-radius:14px}
+.achievement-next>div,.achievement-offer>div{flex:1 1 200px;min-width:0}
+.achievement-next h3{margin-bottom:4px;font-size:1rem}
+.achievement-next .btn,.achievement-offer .btn{min-height:44px;border-radius:999px!important;padding:10px 18px!important;white-space:normal;line-height:1.3;text-align:center;background-clip:border-box!important}
+.achievement-gallery{border-top:1px solid var(--border);padding-top:12px}
+.achievement-gallery summary{cursor:pointer;font-weight:750;color:var(--text);padding:4px 0}
+.achievement-gallery h3{font-size:1.1rem;margin:16px 0 10px}
+.achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.achievement-medal{min-width:0;display:flex;flex-direction:column;gap:9px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.achievement-medal-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.achievement-medal h4{font-size:1rem;line-height:1.3}
+.achievement-medal p{font-size:.88rem;line-height:1.45}
+.achievement-medal-progress{display:grid;gap:5px;margin-top:auto;padding-top:5px}
+.achievement-medal-progress small{overflow-wrap:anywhere}
+.achievement-offer{margin-top:15px}
+.achievement-note{font-size:.83rem;margin-top:12px!important}
+@media(max-width:850px){.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.achievement-preview{grid-template-columns:1fr}}
+@media(max-width:480px){.achievement-grid{grid-template-columns:1fr}.achievement-next .btn,.achievement-offer .btn{width:100%}.achievement-mini{padding:10px}.achievement-medal{padding:12px}}

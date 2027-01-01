@@ -2,7 +2,8 @@
   'use strict';
   const root=document.getElementById('main'), store=window.PNStudy, sync=window.PNSync, planner=window.PNPlan, learning=window.PNLearningSync;
   if(!root||!store)return;
-  let readinessAnchorPending=location.hash==='#preparacao';
+  let readinessAnchorPending=location.hash==='#preparacao', achievementsAnchorPending=location.hash==='#conquistas';
+  const galleryOpen={free:achievementsAnchorPending,premium:achievementsAnchorPending};
   let uid=null, scope='free', epoch=0, authState='A verificar a conta…', error='', planReady=false, unifiedReady=false;
   const categoryPaths=Object.fromEntries(cats.map((c,i)=>[c,paths[i]+'.html']));
   const pct=(n,d)=>d?Math.round(n/d*100):0;
@@ -10,6 +11,8 @@
   const recent=(s,n)=>s.slice(0,n);
   const escText=esc;
   function render(){
+    const priorGallery=document.getElementById('achievement-gallery');
+    if(priorGallery?.dataset?.achievementScope)galleryOpen[priorGallery.dataset.achievementScope]=priorGallery.open;
     const active=scope==='premium'&&uid?uid:null;
     const owner=uid&&unifiedReady?uid:active;
     const s=store.summary(owner,active?'all':'normal'), normalCount=store.summary(owner,'normal').answers.length, premiumCount=store.summary(owner,'premium').answers.length, total=s.answers.length, correct=s.answers.filter(a=>a.correct).length;
@@ -31,6 +34,7 @@
       ${error?'<p role="alert" class="notice">'+escText(error)+'</p>':''}
       <div class="dash-metrics">${cards.map(([label,value,description])=>`<article class="card dash-metric"><span class="muted">${label}</span><strong>${value}</strong><small>${description}</small></article>`).join('')}</div>
       ${active?`<section class="card plan-promo"><div class="plan-row"><div><h2>Centro de Revisão</h2><p class="muted">Revisão espaçada, perguntas dominadas e erros recorrentes, num só lugar.</p></div><a class="btn" href="revisao.html">Abrir centro de revisão</a></div></section>`:''}
+      ${window.PNAchievements?window.PNAchievements.render(s,cats,active&&learning?learning.snapshot().records:[],!!active,{open:galleryOpen[active?'premium':'free'],hasPremium:!!uid}):''}
       ${active&&learning?learningCard():''}
       ${active&&window.PNReadiness&&window.PNRevision?window.PNReadiness.render(s,cats,escText):''}
       ${studyPlan(active,s)}
@@ -48,6 +52,12 @@
     if(readinessAnchorPending&&active&&document.getElementById('preparacao')){
       readinessAnchorPending=false;
       requestAnimationFrame(()=>document.getElementById('preparacao')?.scrollIntoView?.({block:'start'}));
+    }
+    const gallery=document.getElementById('achievement-gallery');
+    if(gallery){gallery.dataset.achievementScope=active?'premium':'free';gallery.ontoggle=()=>{if(gallery.isConnected!==false)galleryOpen[active?'premium':'free']=gallery.open;};}
+    if(achievementsAnchorPending&&document.getElementById('conquistas')&&(active||new URLSearchParams(location.search).get('view')==='free'||!location.search.includes('view=premium'))){
+      achievementsAnchorPending=false;
+      requestAnimationFrame(()=>document.getElementById('conquistas')?.scrollIntoView?.({block:'start'}));
     }
     const importButton=document.getElementById('import-device');
     if(importButton)importButton.onclick=async()=>{
