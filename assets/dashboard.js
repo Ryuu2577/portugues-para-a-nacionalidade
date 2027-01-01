@@ -2,6 +2,7 @@
   'use strict';
   const root=document.getElementById('main'), store=window.PNStudy, sync=window.PNSync, planner=window.PNPlan;
   if(!root||!store)return;
+  let readinessAnchorPending=location.hash==='#preparacao';
   let uid=null, scope='free', epoch=0, authState='A verificar a conta…', error='', planReady=false, unifiedReady=false;
   const categoryPaths=Object.fromEntries(cats.map((c,i)=>[c,paths[i]+'.html']));
   const pct=(n,d)=>d?Math.round(n/d*100):0;
@@ -30,6 +31,7 @@
       ${error?'<p role="alert" class="notice">'+escText(error)+'</p>':''}
       <div class="dash-metrics">${cards.map(([label,value,description])=>`<article class="card dash-metric"><span class="muted">${label}</span><strong>${value}</strong><small>${description}</small></article>`).join('')}</div>
       ${active?`<section class="card plan-promo"><div class="plan-row"><div><h2>Centro de Revisão</h2><p class="muted">Revisão espaçada, perguntas dominadas e erros recorrentes, num só lugar.</p></div><a class="btn" href="revisao.html">Abrir centro de revisão</a></div></section>`:''}
+      ${active&&window.PNReadiness&&window.PNRevision?window.PNReadiness.render(s,cats,escText):''}
       ${studyPlan(active,s)}
       <div class="dash-columns"><section class="card dash-card"><h2>Desempenho por categoria</h2><p class="muted">Taxa de acerto nas respostas dadas.</p>${cats.map(c=>{const a=s.categories[c];return `<div class="dash-category"><div><span>${escText(c)}</span><strong>${a?pct(a.correct,a.total)+'%':'—'}</strong></div><progress value="${a?a.correct:0}" max="${a?a.total:1}"></progress><small>${a?a.total+' respostas':'Ainda não praticada'}</small></div>`;}).join('')}</section>
       <section class="card dash-card"><h2>Hábitos de estudo</h2><p class="muted">Últimos sete dias · dias com respostas registadas.</p><div class="dash-week">${days.map(d=>`<div><span class="dash-day ${d.active?'done':''}" aria-label="${d.active?'Estudado':'Sem estudo'}">${d.active?'✓':'·'}</span><small>${d.label}</small></div>`).join('')}</div><hr><h3>Próximo passo</h3><p>${worst?'Reforça '+escText(worst[0])+', a categoria com menor taxa de acerto (pelo menos três respostas).':'Responde a mais perguntas para receberes uma recomendação baseada no desempenho.'}</p><a class="btn secondary" href="${active?'simulado-premium.html':worst?categoryPaths[worst[0]]:'personalizado.html'}">Praticar agora</a></section></div>
@@ -40,6 +42,10 @@
       <p class="muted dash-note">O histórico detalhado começa na versão 1.3. Com Premium verificado, o separador Gratuito mostra os testes normais da conta e o separador Premium mostra todo o progresso da conta. Sem Premium verificado, os testes ficam neste navegador.</p>
     </section>`;
     paintCloud();
+    if(readinessAnchorPending&&active&&document.getElementById('preparacao')){
+      readinessAnchorPending=false;
+      requestAnimationFrame(()=>document.getElementById('preparacao')?.scrollIntoView?.({block:'start'}));
+    }
     const importButton=document.getElementById('import-device');
     if(importButton)importButton.onclick=async()=>{
       if(!owner||owner!==uid||!unifiedReady)return;
@@ -78,7 +84,7 @@
     if(!active){
       const goal=planner.freeGoal();
       return `<div class="dash-columns">${dailyCard(goal,'personalizado.html',`<label class="plan-field" for="free-goal">Meta de perguntas por dia<select id="free-goal">${selectOptions(planner.goals,goal,' perguntas')}</select></label>`)}
-        <section class="card plan-promo"><h2>Plano de estudo inteligente</h2><p>Cria um plano de 7, 15 ou 30 dias, com perguntas ajustadas ao teu desempenho e revisão automática dos teus erros.</p><p class="muted">Com Premium, as respostas de ambos os tipos de teste contam para o plano.</p><a class="btn" href="${uid?'progresso.html?view=premium':'premium.html'}">${uid?'Ver o meu plano':'Conhecer Premium'}</a></section></div>`;
+        <section class="card plan-promo"><h2>Plano de estudo inteligente</h2><p>Cria um plano de 7, 15 ou 30 dias, com perguntas ajustadas ao teu desempenho e revisão automática dos teus erros.</p><p class="muted">Com Premium, as respostas de ambos os tipos de teste contam para o plano e para o índice detalhado de preparação.</p><a class="btn" href="${uid?'progresso.html?view=premium':'premium.html'}">${uid?'Ver o meu plano':'Conhecer Premium'}</a></section></div>`;
     }
     if(!planReady)return '<section class="card"><h2>Plano de estudo inteligente</h2><p class="muted">Atualiza a função Premium para utilizar os novos planos.</p></section>';
     const plan=store.read(active).plan, hasPlan=!!plan?.active;
@@ -91,10 +97,10 @@
     const dateFmt=d=>new Intl.DateTimeFormat('pt-PT',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
     const form=`<form id="study-plan-form" class="plan-config"><label class="plan-field" for="plan-duration">Duração<select id="plan-duration">${selectOptions(planner.durations,plan?.duration||15,' dias')}</select></label><label class="plan-field" for="plan-goal">Perguntas por dia<select id="plan-goal">${selectOptions(planner.goals,chosen,' perguntas')}</select></label><button type="submit">${hasPlan?'Iniciar novo plano':'Criar plano'}</button>${hasPlan?'<button type="button" class="secondary" id="stop-plan">Terminar plano</button>':''}</form>`;
     return `<div class="dash-columns">${dailyCard(chosen,current?'simulado-premium.html?plan=day':'simulado-premium.html','')}
-      <section class="card plan-readiness"><h2>Índice de preparação</h2><p class="muted">Indicador do teu desempenho nesta plataforma</p>
+      ${window.PNReadiness&&window.PNRevision? `<section class="card plan-readiness"><h2>O teu plano</h2><p class="muted">${hasPlan?'Acompanha as tuas metas e continua a praticar.':'Cria uma rotina de estudo com metas ajustadas ao teu tempo.'}</p><div class="plan-row"><strong class="plan-number">${hasPlan?progress.complete+' / '+plan.duration:'—'}</strong><span class="muted">Dias com meta atingida</span></div><progress value="${hasPlan?progress.complete:0}" max="${hasPlan?plan.duration:1}"></progress><a class="btn secondary" href="#study-plan-form">Gerir plano</a></section>` : `      <section class="card plan-readiness"><h2>Índice de preparação</h2><p class="muted">Indicador do teu desempenho nesta plataforma</p>
         <div class="plan-row"><strong class="plan-number">${readiness.score===null?'—':readiness.score+' / 100'}</strong><span class="muted">${readiness.total} perguntas distintas</span></div>
         <progress value="${readiness.score??0}" max="100"></progress><p>${readiness.score===null?'São necessárias pelo menos 20 perguntas distintas e 3 categorias com 3 ou mais perguntas cada.':'Taxa de acerto (última resposta) '+readiness.accuracy+'% · '+readiness.covered+'/6 categorias com pelo menos 5 perguntas distintas.'}</p>
-        <small>80% taxa de acerto + 20% proporção das categorias com pelo menos 5 perguntas distintas. Não é uma nota de exame, previsão de aprovação ou certificação.</small></section></div>
+        <small>80% taxa de acerto + 20% proporção das categorias com pelo menos 5 perguntas distintas. Não é uma nota de exame, previsão de aprovação ou certificação.</small></section> `}</div>
       <section class="card plan-main"><div class="plan-row"><div><h2>Plano de estudo inteligente</h2><p class="muted">${hasPlan?dateFmt(plan.startDay)+' – '+dateFmt(planner.addDays(plan.startDay,plan.duration-1)):'Define uma rotina adaptada ao teu tempo e desempenho.'}</p></div>${hasPlan?`<span class="plan-pill">${progress.ended?'Período terminado':progress.notStarted?'Agendado':'Dia '+(progress.index+1)+' de '+plan.duration}</span>`:''}</div>
         ${hasPlan?`<p><strong>${progress.complete} de ${plan.duration}</strong> dias com meta atingida</p><progress value="${progress.complete}" max="${plan.duration}"></progress>${calendar}`:''}
         ${current?`<div class="plan-today"><div><h3>Foco de hoje</h3><p>${focus.map(escText).join(' · ')}</p><small>Rotação de temas, perguntas ainda não praticadas e revisão automática de erros.</small></div><a class="btn" href="simulado-premium.html?plan=day">${progress.remaining?'Treinar '+progress.remaining+' perguntas':'Praticar mais'}</a></div>`:''}
