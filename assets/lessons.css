@@ -1,0 +1,32 @@
+/* Guided lesson styles, isolated from navigation and existing quiz buttons. */
+.lessons-main{max-width:1120px}
+.lessons-main h1{margin-top:12px}
+#lesson-root{display:grid;gap:18px;margin-top:18px}
+#lesson-root[hidden]{display:none}
+.lesson-inline-link{color:var(--green);font-weight:650;text-decoration:underline}
+.lesson-overview,.lesson-session,.lesson-content,.lesson-practice,.lesson-finish{min-width:0;display:grid;gap:15px}
+.lesson-overview,.lesson-session{border-top:3px solid var(--green)}
+.lesson-overview h2,.lesson-session h2,.lesson-content h3,.lesson-practice h3,.lesson-tile h3,.lesson-finish h2,.lesson-level h2,.lesson-overview p,.lesson-content p,.lesson-practice p,.lesson-tile p,.lesson-finish p{margin:0}
+.lesson-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.lesson-tile{min-width:0;display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--green)}
+.lesson-tile button{margin-top:auto;align-self:flex-start}
+.lesson-tile button,.lesson-actions button,.lesson-actions .btn,.lesson-back{border-radius:999px!important;min-height:44px;padding:10px 18px!important;line-height:1.35;text-align:center;white-space:normal;background-clip:border-box!important}
+.lesson-tag,.lesson-done{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:4px 11px;font-size:.81rem;font-weight:700;color:var(--green);background:var(--surface-alt)}
+.lesson-progress{display:grid;gap:7px}.lesson-progress progress{width:100%;height:10px;margin:0}
+.lesson-example{border:1px solid var(--border);border-left:3px solid var(--green);border-radius:12px;padding:15px;background:var(--surface-alt)}
+.lesson-example p,.lesson-feedback p{margin:5px 0 0}
+.lesson-options{display:grid;gap:10px}
+.lesson-options .lesson-option{width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.45;min-height:46px;padding:12px 16px!important;border-radius:12px!important;background:var(--surface-alt)!important;color:var(--text)!important;border:1px solid var(--border)!important;box-shadow:none!important}
+.lesson-options .lesson-option.lesson-selected,.lesson-options .lesson-option.lesson-correct{border-color:var(--green)!important;box-shadow:inset 0 0 0 1px var(--green)!important}
+.lesson-options .lesson-option.lesson-wrong{border-color:#b82237!important;box-shadow:inset 0 0 0 1px #b82237!important}
+.lesson-options .lesson-option:disabled{opacity:1;cursor:default}
+.lesson-feedback{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt)}
+.lesson-feedback.lesson-ok{border-left:3px solid var(--green)}
+.lesson-feedback.lesson-retry{border-left:3px solid #b82237}
+.lesson-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center}
+.lesson-back{justify-self:start}
+.lesson-finish{text-align:center;justify-items:center;padding:clamp(20px,4vw,36px)!important}
+.lesson-finish-check{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#087740;color:#fff;font-size:2rem;font-weight:800}
+.lesson-finish .lesson-actions{justify-content:center}
+@media(max-width:680px){.lesson-grid{grid-template-columns:1fr}.lesson-tile button,.lesson-back{width:100%}.lesson-actions>*{flex:1 1 155px}.lesson-row{gap:6px}.lesson-content,.lesson-practice,.lesson-session,.lesson-tile,.lesson-overview{padding:16px!important}}
