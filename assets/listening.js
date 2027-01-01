@@ -16,7 +16,23 @@
     ++speechEpoch;playing=false;utterance=null;
     try{synth?.cancel();}catch{}
   }
+  const cloud=window.PNLearningSync;
+  const cloudPanel=document.getElementById('learning-cloud'),cloudLabel=document.getElementById('learning-cloud-label'),cloudRetry=document.getElementById('learning-cloud-retry');
+  function cloudUpdate(snapshot,changed){
+    if(!access||!owner)return;
+    if(cloudPanel)cloudPanel.hidden=false;if(cloudLabel)cloudLabel.textContent=snapshot.label;
+    if(cloudRetry)cloudRetry.disabled=snapshot.kind==='pending'||snapshot.kind==='disabled';
+    let updated=false;
+    for(const r of snapshot.records){
+      const x=exercises.find(e=>e.id===r.item_id);
+      if(!['audio','reading'].includes(r.kind)||!x||r.score>x.questions.length)continue;
+      if(r.score>(records[r.item_id]?.[r.kind]??-1)){(records[r.item_id]??={})[r.kind]=r.score;updated=true;}
+    }
+    if(changed&&updated&&!current)catalog();
+  }
+  if(cloudRetry)cloudRetry.onclick=()=>cloud?.syncNow();
   function reset(){
+    cloud?.detach();if(cloudPanel)cloudPanel.hidden=true;
     stop();root.replaceChildren();root.hidden=true;access=false;exercises=[];records={};current=null;chosen=[];heard=false;reading=false;result=false;playerNote='';
   }
   const key=()=> 'pn-listening-v20:'+owner;
@@ -69,7 +85,7 @@
     const audioCount=exercises.filter(x=>Number.isInteger(records[x.id]?.audio)).length,readingCount=exercises.filter(x=>Number.isInteger(records[x.id]?.reading)).length;
     const hero=el('section','','card listen-overview');
     hero.append(el('h2','O teu treino de escuta'),meter(audioCount,exercises.length,'Exercícios de áudio concluídos'),el('p',readingCount+' exercícios concluídos em modo leitura.','muted'));
-    const note=el('p','','muted');note.dataset.voiceNote='';hero.append(note,el('small','O áudio é gerado pela síntese de voz do navegador. As conclusões ficam guardadas neste dispositivo, por conta, e não alteram a nota dos testes.','muted'));root.append(hero);
+    const note=el('p','','muted');note.dataset.voiceNote='';hero.append(note,el('small','O áudio é gerado pela síntese de voz do navegador. As conclusões sincronizam com a tua conta quando a ligação está disponível e não alteram a nota dos testes.','muted'));root.append(hero);
     for(const level of levels){
       const section=el('section','','listen-level');section.append(el('h2',level));const grid=el('div','','listen-grid');
       for(const x of exercises.filter(x=>x.level===level)){
@@ -135,7 +151,7 @@
   }
   function finish(){
     if(!access||!owner||!current||result||(!heard&&!reading)||chosen.some(x=>x===null))return;
-    stop();result=true;const x=current,score=x.questions.filter((q,i)=>q.correct===chosen[i]).length,kind=reading?'reading':'audio',saved=saveScore(kind,score);
+    stop();result=true;const x=current,score=x.questions.filter((q,i)=>q.correct===chosen[i]).length,kind=reading?'reading':'audio',localSaved=saveScore(kind,score),cloudSaved=cloud?.record(kind,x.id,score),saved=localSaved||cloudSaved;
     root.replaceChildren();
     const card=el('section','','card listen-result');card.append(el('span',reading?'Resultado · Leitura':'Resultado · Áudio','listen-tag'),el('h2',score+' de '+x.questions.length+' respostas certas'),meter(score,x.questions.length,'Pontuação'),el('p',score===x.questions.length?'Muito bem! Compreendeste os elementos essenciais.':'Revê as respostas e tenta novamente quando quiseres.','muted'));
     if(!saved)card.append(el('p','Não foi possível guardar a conclusão neste navegador.','notice'));
@@ -171,7 +187,7 @@
       const data2=await res.json();if(stamp!==epoch)return;
       if(!['premium','sandbox'].includes(data2.access)||data2.version!==1||!Array.isArray(data2.exercises)||!data2.exercises.length||!data2.exercises.every(valid)||new Set(data2.exercises.map(x=>x.id)).size!==data2.exercises.length)throw Error('Resposta inválida');
       exercises=data2.exercises;records=readProgress();access=true;
-      message(data2.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');catalog();
+      message(data2.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');catalog();cloud?.attach(owner,client,cloudUpdate);
     }catch{if(stamp===epoch){reset();message('Não foi possível carregar os exercícios. Atualiza a página e tenta novamente.');}}
   }
   client.auth.onAuthStateChange((event,session)=>{

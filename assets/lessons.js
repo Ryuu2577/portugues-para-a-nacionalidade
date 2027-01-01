@@ -9,7 +9,19 @@
   function button(text,fn,cls=''){const e=el('button',text,cls);e.type='button';e.addEventListener('click',fn);return e;}
   function link(text,href,cls='btn secondary'){const a=el('a',text,cls);a.href=href;return a;}
   function message(text,action,href){status.textContent=text;if(action){status.append(document.createTextNode(' '),link(action,href,'lesson-inline-link'));}}
+  const cloud=window.PNLearningSync;
+  const cloudPanel=document.getElementById('learning-cloud'),cloudLabel=document.getElementById('learning-cloud-label'),cloudRetry=document.getElementById('learning-cloud-retry');
+  function cloudUpdate(snapshot,changed){
+    if(!accessReady||!owner)return;
+    if(cloudPanel)cloudPanel.hidden=false;if(cloudLabel)cloudLabel.textContent=snapshot.label;
+    if(cloudRetry)cloudRetry.disabled=snapshot.kind==='pending'||snapshot.kind==='disabled';
+    const next={...completed};for(const r of snapshot.records)if(r.kind==='lesson'&&lessons.some(l=>l.id===r.item_id))next[r.item_id]=true;
+    const updated=Object.keys(next).length!==Object.keys(completed).length;completed=next;
+    if(changed&&updated&&!current)catalog();
+  }
+  if(cloudRetry)cloudRetry.onclick=()=>cloud?.syncNow();
   function reset(){
+    cloud?.detach();if(cloudPanel)cloudPanel.hidden=true;
     root.replaceChildren();root.hidden=true;lessons=[];completed={};current=null;step=0;passed=new Set();choice=null;feedback=false;done=false;accessReady=false;
   }
   const storeKey=()=> 'pn-lessons-v19:'+owner;
@@ -37,7 +49,7 @@
     const hero=el('section','','card lesson-overview'),total=lessons.filter(l=>completed[l.id]).length;
     const info=el('div');info.append(el('h2','O teu percurso'),el('p','Aprende ao teu ritmo. Podes repetir todas as aulas.','muted'));
     hero.append(info,metric(total,lessons.length,'Aulas concluídas'));
-    hero.append(el('small','O progresso das aulas é guardado neste navegador, por conta. Não altera o índice de preparação nem a nota dos testes.','muted'));
+    hero.append(el('small','O progresso das aulas sincroniza com a tua conta quando a ligação está disponível. Não altera o índice de preparação nem a nota dos testes.','muted'));
     root.append(hero);
     for(const level of levels){
       const section=el('section','','lesson-level'),group=lessons.filter(l=>l.level===level);
@@ -104,7 +116,7 @@
   }
   function finish(){
     if(!owner||!accessReady||!current||done||passed.size!==current.steps.length)return;
-    done=true;completed[current.id]=true;const saved=saveProgress();
+    done=true;completed[current.id]=true;const localSaved=saveProgress();const cloudSaved=cloud?.record('lesson',current.id,1);const saved=localSaved||cloudSaved;
     const card=el('section','','card lesson-finish');card.append(el('span','✓','lesson-finish-check'),el('h2','Aula concluída!'),el('p','Concluíste todas as etapas de «'+current.title+'».'));
     if(!saved)card.append(el('p','O navegador não permitiu guardar a conclusão. Podes continuar a estudar, mas este resultado pode perder-se ao fechar a página.','notice'));
     const next=lessons[lessons.findIndex(l=>l.id===current.id)+1];
@@ -134,7 +146,7 @@
       const result=await res.json();if(stamp!==generation)return;
       if(!['premium','sandbox'].includes(result.access)||result.version!==1||!Array.isArray(result.lessons)||!result.lessons.length||!result.lessons.every(validLesson)||new Set(result.lessons.map(l=>l.id)).size!==result.lessons.length)throw Error('Resposta inválida');
       lessons=result.lessons;completed=readProgress();accessReady=true;
-      message(result.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');catalog();
+      message(result.access==='sandbox'?'Acesso Premium de teste ativo.':'Acesso Premium ativo.');catalog();cloud?.attach(owner,client,cloudUpdate);
     }catch{if(stamp===generation){reset();message('Não foi possível carregar as aulas. Atualiza a página e tenta novamente.');}}
   }
   client.auth.onAuthStateChange((event,session)=>{

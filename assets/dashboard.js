@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const root=document.getElementById('main'), store=window.PNStudy, sync=window.PNSync, planner=window.PNPlan;
+  const root=document.getElementById('main'), store=window.PNStudy, sync=window.PNSync, planner=window.PNPlan, learning=window.PNLearningSync;
   if(!root||!store)return;
   let readinessAnchorPending=location.hash==='#preparacao';
   let uid=null, scope='free', epoch=0, authState='A verificar a conta…', error='', planReady=false, unifiedReady=false;
@@ -31,6 +31,7 @@
       ${error?'<p role="alert" class="notice">'+escText(error)+'</p>':''}
       <div class="dash-metrics">${cards.map(([label,value,description])=>`<article class="card dash-metric"><span class="muted">${label}</span><strong>${value}</strong><small>${description}</small></article>`).join('')}</div>
       ${active?`<section class="card plan-promo"><div class="plan-row"><div><h2>Centro de Revisão</h2><p class="muted">Revisão espaçada, perguntas dominadas e erros recorrentes, num só lugar.</p></div><a class="btn" href="revisao.html">Abrir centro de revisão</a></div></section>`:''}
+      ${active&&learning?learningCard():''}
       ${active&&window.PNReadiness&&window.PNRevision?window.PNReadiness.render(s,cats,escText):''}
       ${studyPlan(active,s)}
       <div class="dash-columns"><section class="card dash-card"><h2>Desempenho por categoria</h2><p class="muted">Taxa de acerto nas respostas dadas.</p>${cats.map(c=>{const a=s.categories[c];return `<div class="dash-category"><div><span>${escText(c)}</span><strong>${a?pct(a.correct,a.total)+'%':'—'}</strong></div><progress value="${a?a.correct:0}" max="${a?a.total:1}"></progress><small>${a?a.total+' respostas':'Ainda não praticada'}</small></div>`;}).join('')}</section>
@@ -42,6 +43,8 @@
       <p class="muted dash-note">O histórico detalhado começa na versão 1.3. Com Premium verificado, o separador Gratuito mostra os testes normais da conta e o separador Premium mostra todo o progresso da conta. Sem Premium verificado, os testes ficam neste navegador.</p>
     </section>`;
     paintCloud();
+    paintLearning();
+    const learningButton=document.getElementById('learning-cloud-retry');if(learningButton)learningButton.onclick=()=>learning?.syncNow();
     if(readinessAnchorPending&&active&&document.getElementById('preparacao')){
       readinessAnchorPending=false;
       requestAnimationFrame(()=>document.getElementById('preparacao')?.scrollIntoView?.({block:'start'}));
@@ -109,6 +112,21 @@
       <div class="dash-columns"><section class="card plan-promo"><h2>Reforçar pontos fracos</h2><p>${planner.ranking(s,cats).slice(0,2).map(r=>escText(r.category)).join(' · ')}</p><p class="muted">Uma seleção adaptada às categorias menos praticadas ou com menor desempenho.</p><a class="btn secondary" href="simulado-premium.html?plan=weak">Treino adaptativo</a></section>
       <section class="card plan-promo"><h2>Praticar alta relevância</h2><p>Treina perguntas com maior alinhamento temático provisório, privilegiando material ainda não praticado.</p><p class="muted">Não é uma previsão da prova oficial.</p><a class="btn secondary" href="simulado-premium.html?plan=priority">Treinar relevância alta</a></section></div>`;
   }
+  function learningCard(){
+    const s=learning.snapshot(),values=['lesson','audio','reading'].map(k=>[k,s.records.filter(r=>r.kind===k).length]);
+    const labels={lesson:'Aulas concluídas',audio:'Exercícios de áudio',reading:'Exercícios de leitura'};
+    return `<section class="card learning-path">
+      <div class="learning-cloud"><div><h2>Percurso de aprendizagem</h2><p id="learning-cloud-label" class="muted" role="status"></p></div><button id="learning-cloud-retry" type="button" class="secondary">Sincronizar agora</button></div>
+      <div class="learning-path-grid">${values.map(([k,n])=>`<div><span class="muted">${labels[k]}</span><strong>${n}${s.totals?' / '+s.totals[k]:''}</strong></div>`).join('')}</div>
+      <div class="learning-path-actions"><a class="btn" href="aulas.html">Aulas de português</a><a class="btn secondary" href="compreensao-oral.html">Compreensão oral</a></div>
+      <small class="muted">Histórico de aprendizagem independente dos resultados dos testes e do índice de preparação.</small>
+    </section>`;
+  }
+  function paintLearning(){
+    if(!learning)return;
+    const s=learning.snapshot(),label=document.getElementById('learning-cloud-label'),btn=document.getElementById('learning-cloud-retry');
+    if(label)label.textContent=s.label;if(btn)btn.disabled=s.kind==='pending'||s.kind==='disabled';
+  }
   function paintCloud(){
     const state=sync.status(),node=document.getElementById('cloud-state'),btn=document.getElementById('cloud-sync');
     if(!node||!btn)return;
@@ -128,7 +146,7 @@
   const project='https://ngdjipshgmifieqxbenp.supabase.co',key='sb_publishable_mzGxIqSt9sf4GOZdd5lnSQ_UOAEln08';
   const client=window.supabase.createClient(project,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
   async function check(session){
-    const stamp=++epoch;sync.detach();uid=null;planReady=false;unifiedReady=false;scope='free';authState=session?'A verificar Premium…':'Sem sessão iniciada';render();
+    const stamp=++epoch;sync.detach();learning?.detach();uid=null;planReady=false;unifiedReady=false;scope='free';authState=session?'A verificar Premium…':'Sem sessão iniciada';render();
     if(!session)return;
     try{
       const res=await fetch(project+'/functions/v1/premium-quiz',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'status'}),cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -136,6 +154,7 @@
       if(res.ok&&['premium','sandbox'].includes(data.access)){
         uid=session.user.id;planReady=data.planVersion===1;unifiedReady=data.unifiedVersion===1;if(new URLSearchParams(location.search).get('view')!=='free')scope='premium';authState=data.access==='sandbox'?'Premium de teste ativo':'Premium ativo';
         const owner=uid;
+        learning?.attach(owner,client,(snapshot,changed)=>{if(uid!==owner||stamp!==epoch)return;if(changed&&scope==='premium')render();else paintLearning();});
         sync.attach(owner,async body=>{
           const {data:current,error}=await client.auth.getSession();
           if(error||current.session?.user?.id!==owner||uid!==owner||stamp!==epoch)throw Error('Sessão alterada');
@@ -149,5 +168,5 @@
       else authState=res.status===403?'Plano gratuito':'Não foi possível verificar Premium';
     }catch{if(stamp!==epoch)return;authState='Não foi possível verificar Premium';}render();
   }
-  client.auth.onAuthStateChange((event,session)=>{if(!['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))return;if(event==='SIGNED_IN'&&uid===session?.user?.id)return;if(event==='SIGNED_OUT'||(uid&&session?.user?.id!==uid)){++epoch;sync.detach();uid=null;planReady=false;unifiedReady=false;scope='free';authState=session?'A verificar a conta…':'Sem sessão iniciada';render();}setTimeout(()=>check(session),0);});
+  client.auth.onAuthStateChange((event,session)=>{if(!['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))return;if(event==='SIGNED_IN'&&uid===session?.user?.id)return;if(event==='SIGNED_OUT'||(uid&&session?.user?.id!==uid)){++epoch;sync.detach();learning?.detach();uid=null;planReady=false;unifiedReady=false;scope='free';authState=session?'A verificar a conta…':'Sem sessão iniciada';render();}setTimeout(()=>check(session),0);});
 })();
