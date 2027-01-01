@@ -1,0 +1,173 @@
+name: Deploy site with automatic cache versioning
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Build static site and version assets
+        env:
+          SITE_VERSION: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import html
+          import os
+          import re
+          import shutil
+          from pathlib import Path
+          from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit, unquote
+
+          root = Path.cwd().resolve()
+          out = root / "_site"
+          version = os.environ["SITE_VERSION"][:12]
+          if not re.fullmatch(r"[a-f0-9]{12}", version):
+              raise SystemExit("Invalid release version")
+          if not (root / "index.html").is_file() or not (root / "assets").is_dir():
+              raise SystemExit("Expected index.html and assets/ at repository root")
+          if out.exists():
+              raise SystemExit("_site already exists; use a clean checkout")
+          out.mkdir()
+          public_types = {".css", ".js", ".mjs", ".json", ".png", ".jpg",
+                          ".jpeg", ".webp", ".svg", ".avif", ".gif", ".ico",
+                          ".woff", ".woff2", ".ttf", ".otf", ".webmanifest",
+                          ".mp3", ".ogg", ".wav", ".mp4", ".webm", ".pdf"}
+          root_types = public_types - {".json", ".pdf", ".js", ".mjs", ".css"}
+          named_root = {"CNAME", "robots.txt", "sitemap.xml", "manifest.json",
+                        "site.webmanifest", "favicon.ico", ".nojekyll"}
+          copied = set()
+
+          def copy_file(src):
+              rel = src.relative_to(root)
+              if src.is_symlink() or not src.is_file():
+                  return
+              dest = out / rel
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(src, dest)
+              copied.add(rel.as_posix())
+
+          # Publish only the site's public files, never backend/sandbox folders,
+          # workflows, repository metadata or environment files.
+          for src in root.iterdir():
+              if src.name in named_root or (
+                  not src.name.startswith(".") and
+                  src.suffix.lower() in ({".html"} | root_types)
+              ):
+                  copy_file(src)
+          assets = root / "assets"
+          if assets.is_symlink():
+              raise SystemExit("assets/ must not be a symlink")
+          for src in assets.rglob("*"):
+              rel = src.relative_to(root)
+              if (any(part.startswith(".") for part in rel.parts)
+                  or any(p.is_symlink() for p in src.parents if p != root)
+                  or src.suffix.lower() not in public_types):
+                  continue
+              copy_file(src)
+
+          # Resolve against the source document, retaining the original path,
+          # other query parameters and fragments. External URLs are untouched.
+          def version_url(value, file, html_attr=False):
+              original = value
+              if html_attr:
+                  value = html.unescape(value)
+              try:
+                  parts = urlsplit(value)
+              except ValueError:
+                  return original
+              if parts.scheme or parts.netloc or not parts.path:
+                  return original
+              path = unquote(parts.path)
+              if path.startswith("/"):
+                  # Support this project's GitHub Pages base path and root
+                  # paths for a future custom domain.
+                  prefix = "/portugues-para-a-nacionalidade/"
+                  rel = path[len(prefix):] if path.startswith(prefix) else path.lstrip("/")
+                  target = (root / rel).resolve()
+              else:
+                  target = (root / file).parent.joinpath(path).resolve()
+              try:
+                  rel = target.relative_to(root).as_posix()
+              except ValueError:
+                  return original
+              if rel not in copied or target.suffix.lower() not in public_types:
+                  return original
+              pairs = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+                       if k != "v"]
+              pairs.append(("v", version))
+              new = urlunsplit(("", "", parts.path, urlencode(pairs), parts.fragment))
+              return html.escape(new, quote=False) if html_attr else new
+
+          html_refs = re.compile(r'''(?i)(\b(?:src|href)\s*=\s*)(["'])([^"']+)\2''')
+          css_urls = re.compile(r'''(?i)(url\(\s*)(["']?)([^"')\s]+)\2(\s*\))''')
+          css_import = re.compile(r'''(?i)(@import\s+)(["'])([^"']+)\2''')
+          # Shared theme.js uses new URL("revision-nav.css?v=...", source).
+          js_urls = re.compile(r'''(\bnew\s+URL\(\s*|\.\s*(?:src|href)\s*=\s*)(["'])([^"'\r\n]+)\2''')
+          changed = 0
+          for rel in sorted(copied):
+              file = Path(rel)
+              ext = file.suffix.lower()
+              if ext not in {".html", ".css", ".js", ".mjs"}:
+                  continue
+              dest = out / file
+              old = dest.read_text(encoding="utf-8")
+              new = old
+
+              if ext == ".html":
+                  new = html_refs.sub(lambda m: m[1]+m[2]+version_url(m[3],rel,True)+m[2], new)
+              if ext in {".html", ".css"}:
+                  new = css_urls.sub(lambda m: m[1]+m[2]+version_url(m[3],rel)+m[2]+m[4], new)
+                  new = css_import.sub(lambda m: m[1]+m[2]+version_url(m[3],rel)+m[2], new)
+              if ext in {".js", ".mjs", ".html"}:
+                  new = js_urls.sub(lambda m: m[1]+m[2]+version_url(m[3],rel)+m[2], new)
+
+              if new != old:
+                  dest.write_text(new, encoding="utf-8")
+                  changed += 1
+
+          if not changed:
+              raise SystemExit("No asset references were versioned; refusing empty update")
+          (out / ".nojekyll").touch()
+          print(f"Release {version}: {len(copied)} public files, {changed} files versioned.")
+          PY
+
+      - name: Upload versioned site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
