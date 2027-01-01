@@ -76,10 +76,32 @@
       <div class="achievement-preview">${previews.map(m=>`<div class="achievement-mini ${m.earned?'is-earned':'is-locked'} tier-${m.tier}"><span class="achievement-emblem" aria-hidden="true">${m.icon}</span><div><strong>${m.title}</strong><small>${status(m)}</small></div></div>`).join('')}</div>
       ${r.next?`<div class="achievement-next"><div><h3>Próximo objetivo</h3><p><strong>${r.next.title}</strong> · ${countText(r.next)}</p></div><a class="btn secondary" href="${r.next.href}">Continuar a praticar</a></div>`:'<div class="achievement-next"><strong>Parabéns! Conquistaste todas as medalhas disponíveis.</strong></div>'}
       <details class="achievement-gallery" id="achievement-gallery" ${open?'open':''}><summary>Ver coleção completa · ${r.earned} de ${r.total}</summary><h3>Conquistas de estudo</h3><div class="achievement-grid">${common.map(medal).join('')}</div>
-       ${premium?`<h3>Conquistas Premium</h3><div class="achievement-grid">${advanced.map(medal).join('')}</div>`:hasPremium?'<aside class="achievement-offer"><div><strong>Conquistas Premium</strong><p class="muted">Consulta as medalhas do progresso geral da tua conta.</p></div><a class="btn" href="progresso.html?view=premium#conquistas">Ver as minhas conquistas</a></aside>':'<aside class="achievement-offer"><div><strong>Mais conquistas com Premium</strong><p class="muted">Desbloqueia objetivos de simulados, aulas, compreensão oral e revisão.</p></div><a class="btn" href="premium.html">Conhecer Premium</a></aside>'}
+       ${premium?`<h3>Conquistas Premium</h3><div class="achievement-grid">${advanced.map(medal).join('')}</div>`:hasPremium?'<aside class="achievement-offer"><div><strong>Conquistas Premium</strong><p class="muted">Consulta as medalhas do progresso geral da tua conta.</p></div><a class="btn" href="conquistas.html?view=premium">Ver as minhas conquistas</a></aside>':'<aside class="achievement-offer"><div><strong>Mais conquistas com Premium</strong><p class="muted">Desbloqueia objetivos de simulados, aulas, compreensão oral e revisão.</p></div><a class="btn" href="premium.html">Conhecer Premium</a></aside>'}
        <p class="muted achievement-note">As medalhas são calculadas a partir do histórico detalhado. A melhor sequência continua a contar mesmo após uma pausa. São objetivos de estudo, não certificados de competência.</p>
       </details>
     </section>`;
   }
-  window.PNAchievements={analyze,render,bestStreak};
+  function renderSummary(summary,categories,learning,premium){
+    const r=analyze(summary,categories,learning,premium);
+    return `<section class="card achievement-summary" id="conquistas" aria-labelledby="achievement-summary-title">
+      <div class="achievement-summary-copy"><span class="achievement-summary-icon" aria-hidden="true">★</span><div><h2 id="achievement-summary-title">Conquistas</h2><p class="muted">${r.earned} de ${r.total} medalhas conquistadas</p></div></div>
+      <a class="btn secondary" href="conquistas.html?view=${premium?'premium':'free'}">Ver conquistas</a>
+    </section>`;
+  }
+  function renderPage(summary,categories,learning,premium,{filter='all',date,hasPremium=false}={}){
+    const r=analyze(summary,categories,learning,premium,date);
+    const matches=m=>filter==='earned'?m.earned:filter==='pending'?!m.earned:true;
+    const visible=r.medals.filter(matches);
+    const section=(group,label)=>{const all=r.medals.filter(m=>m.group===group),items=visible.filter(m=>m.group===group);return items.length?`<section class="achievement-group"><h3>${label} <small>${all.filter(m=>m.earned).length} / ${all.length}</small></h3><div class="achievement-grid">${items.map(medal).join('')}</div></section>`:'';};
+    return `<section class="card achievements-card" id="conquistas" aria-labelledby="achievement-title">
+      <div class="achievement-heading"><div><h2 id="achievement-title">Coleção de medalhas</h2><p class="muted">${premium?'Marcos do progresso geral da conta.':'Marcos do teu histórico de testes normais.'}</p></div><strong class="achievement-total">${r.earned}<span> / ${r.total}</span></strong></div>
+      <progress class="achievement-overall" max="${r.total}" value="${r.earned}" aria-label="Medalhas conquistadas"></progress>
+      ${r.next?`<div class="achievement-next"><div><h3>Próximo objetivo</h3><p><strong>${r.next.title}</strong> · ${countText(r.next)}</p></div><a class="btn secondary" href="${r.next.href}">Continuar a praticar</a></div>`:'<div class="achievement-next"><strong>Parabéns! Conquistaste todas as medalhas disponíveis.</strong></div>'}
+      <div class="achievement-filters" role="group" aria-label="Filtrar medalhas">${[['all','Todas',r.total],['earned','Conquistadas',r.earned],['pending','Por conquistar',r.total-r.earned]].map(([key,label,n])=>`<button type="button" class="secondary" data-filter="${key}" aria-pressed="${filter===key}">${label} <span>${n}</span></button>`).join('')}</div>
+      ${visible.length?section('common','Conquistas de estudo')+section('premium','Conquistas Premium'):'<p class="achievement-empty muted" role="status">Não há medalhas neste filtro.</p>'}
+      ${premium?'':hasPremium?'<aside class="achievement-offer"><div><strong>Conquistas Premium</strong><p class="muted">Consulta as medalhas do progresso geral da tua conta.</p></div><a class="btn" href="conquistas.html?view=premium">Ver as minhas conquistas</a></aside>':'<aside class="achievement-offer"><div><strong>Mais conquistas com Premium</strong><p class="muted">Desbloqueia objetivos de simulados, aulas, compreensão oral e revisão.</p></div><a class="btn" href="premium.html">Conhecer Premium</a></aside>'}
+      <p class="muted achievement-note">As medalhas são calculadas a partir do histórico detalhado. A melhor sequência continua a contar mesmo após uma pausa. São objetivos de estudo, não certificados de competência.</p>
+    </section>`;
+  }
+  window.PNAchievements={analyze,render,renderSummary,renderPage,bestStreak};
 })();

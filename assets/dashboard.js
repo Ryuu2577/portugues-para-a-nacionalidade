@@ -3,7 +3,8 @@
   const root=document.getElementById('main'), store=window.PNStudy, sync=window.PNSync, planner=window.PNPlan, learning=window.PNLearningSync;
   if(!root||!store)return;
   let readinessAnchorPending=location.hash==='#preparacao', achievementsAnchorPending=location.hash==='#conquistas';
-  const galleryOpen={free:achievementsAnchorPending,premium:achievementsAnchorPending};
+  const achievementsPage=document.body?.dataset?.page==='achievements';
+  let medalFilter='all';
   let uid=null, scope='free', epoch=0, authState='A verificar a conta…', error='', planReady=false, unifiedReady=false;
   const categoryPaths=Object.fromEntries(cats.map((c,i)=>[c,paths[i]+'.html']));
   const pct=(n,d)=>d?Math.round(n/d*100):0;
@@ -11,11 +12,11 @@
   const recent=(s,n)=>s.slice(0,n);
   const escText=esc;
   function render(){
-    const priorGallery=document.getElementById('achievement-gallery');
-    if(priorGallery?.dataset?.achievementScope)galleryOpen[priorGallery.dataset.achievementScope]=priorGallery.open;
     const active=scope==='premium'&&uid?uid:null;
     const owner=uid&&unifiedReady?uid:active;
-    const s=store.summary(owner,active?'all':'normal'), normalCount=store.summary(owner,'normal').answers.length, premiumCount=store.summary(owner,'premium').answers.length, total=s.answers.length, correct=s.answers.filter(a=>a.correct).length;
+    const s=store.summary(owner,active?'all':'normal');
+    if(achievementsPage){renderAchievements(active,owner,s);return;}
+    const normalCount=store.summary(owner,'normal').answers.length, premiumCount=store.summary(owner,'premium').answers.length, total=s.answers.length, correct=s.answers.filter(a=>a.correct).length;
     const streak=store.streak(s.days), worst=Object.entries(s.categories).filter(([,v])=>v.total>=3).sort((a,b)=>a[1].correct/a[1].total-b[1].correct/b[1].total)[0];
     const reviewButtons=(kind,label)=>{const entries=s[kind],normal=entries.filter(a=>store.isNormal(a.qid)),exclusive=entries.filter(a=>!store.isNormal(a.qid));
       return '<div class="dash-review-actions">'+
@@ -34,7 +35,7 @@
       ${error?'<p role="alert" class="notice">'+escText(error)+'</p>':''}
       <div class="dash-metrics">${cards.map(([label,value,description])=>`<article class="card dash-metric"><span class="muted">${label}</span><strong>${value}</strong><small>${description}</small></article>`).join('')}</div>
       ${active?`<section class="card plan-promo"><div class="plan-row"><div><h2>Centro de Revisão</h2><p class="muted">Revisão espaçada, perguntas dominadas e erros recorrentes, num só lugar.</p></div><a class="btn" href="revisao.html">Abrir centro de revisão</a></div></section>`:''}
-      ${window.PNAchievements?window.PNAchievements.render(s,cats,active&&learning?learning.snapshot().records:[],!!active,{open:galleryOpen[active?'premium':'free'],hasPremium:!!uid}):''}
+      ${window.PNAchievements?.renderSummary?window.PNAchievements.renderSummary(s,cats,active&&learning?learning.snapshot().records:[],!!active):'<section class="card"><a class="btn secondary" href="conquistas.html">Ver conquistas</a></section>'}
       ${active&&learning?learningCard():''}
       ${active&&window.PNReadiness&&window.PNRevision?window.PNReadiness.render(s,cats,escText):''}
       ${studyPlan(active,s)}
@@ -53,8 +54,6 @@
       readinessAnchorPending=false;
       requestAnimationFrame(()=>document.getElementById('preparacao')?.scrollIntoView?.({block:'start'}));
     }
-    const gallery=document.getElementById('achievement-gallery');
-    if(gallery){gallery.dataset.achievementScope=active?'premium':'free';gallery.ontoggle=()=>{if(gallery.isConnected!==false)galleryOpen[active?'premium':'free']=gallery.open;};}
     if(achievementsAnchorPending&&document.getElementById('conquistas')&&(active||new URLSearchParams(location.search).get('view')==='free'||!location.search.includes('view=premium'))){
       achievementsAnchorPending=false;
       requestAnimationFrame(()=>document.getElementById('conquistas')?.scrollIntoView?.({block:'start'}));
@@ -89,6 +88,21 @@
     root.querySelectorAll('[data-scope]').forEach(b=>b.onclick=()=>{scope=b.dataset.scope;render();});
     root.querySelectorAll('[data-review]').forEach(a=>a.onclick=e=>{e.preventDefault();const pool=s[a.dataset.review].filter(r=>store.isNormal(r.qid)).map(r=>byId.get(r.qid)).filter(Boolean);if(pool.length)start(pool,Math.min(pool.length,100),false,owner||undefined);});
     root.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(store.toggle(owner,Number(b.dataset.remove),b.dataset.cat))render();});
+  }
+  function renderAchievements(active,owner,s){
+    root.innerHTML=`<section class="study-dashboard achievements-page">
+      <div class="dash-heading"><div><h1>As tuas conquistas</h1><p class="muted">Celebra os teus marcos e acompanha os próximos objetivos.</p></div><a class="btn secondary" href="progresso.html?view=${active?'premium':'free'}">Voltar ao progresso</a></div>
+      <div class="dash-toolbar"><div class="dash-tabs"><button type="button" class="secondary" data-scope="free" aria-pressed="${!active}">Gratuito</button><button type="button" class="secondary" data-scope="premium" aria-pressed="${!!active}" ${uid?'':'disabled'}>Premium</button></div><span class="muted">${escText(authState)} · ${owner?(active?'Progresso geral da conta':'Testes normais da conta'):'Neste navegador'}</span></div>
+      ${owner?`<section class="card achievement-sync"><div><h2>Sincronização</h2><p class="muted" id="cloud-state" role="status"></p>${active&&learning?'<p class="muted" id="learning-cloud-label" role="status"></p>':''}</div><div class="achievement-sync-actions"><button type="button" class="secondary" id="cloud-sync">Sincronizar agora</button>${active&&learning?'<button type="button" class="secondary" id="learning-cloud-retry">Sincronizar aprendizagem</button>':''}</div></section>`:''}
+      ${error?'<p role="alert" class="notice">'+escText(error)+'</p>':''}
+      ${window.PNAchievements?.renderPage?window.PNAchievements.renderPage(s,cats,active&&learning?learning.snapshot().records:[],!!active,{filter:medalFilter,hasPremium:!!uid}):'<p role="status">Não foi possível carregar as conquistas. Atualiza a página.</p>'}
+    </section>`;
+    paintCloud();paintLearning();
+    const cloudButton=document.getElementById('cloud-sync');if(cloudButton)cloudButton.onclick=()=>sync.syncNow();
+    const learningButton=document.getElementById('learning-cloud-retry');if(learningButton)learningButton.onclick=()=>learning?.syncNow();
+    root.querySelectorAll('[data-scope]').forEach(b=>b.onclick=()=>{if(b.dataset.scope==='premium'&&!uid)return;scope=b.dataset.scope;medalFilter='all';render();});
+    root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{medalFilter=b.dataset.filter;render();root.querySelectorAll('[data-filter]').forEach(n=>{if(n.dataset.filter===medalFilter)n.focus?.();});});
+    if(achievementsAnchorPending&&document.getElementById('conquistas')){achievementsAnchorPending=false;requestAnimationFrame(()=>document.getElementById('conquistas')?.scrollIntoView?.({block:'start'}));}
   }
   function studyPlan(active,s){
     const today=planner.today(),answered=planner.counts(s)[today]||0;
@@ -156,7 +170,7 @@
   const project='https://ngdjipshgmifieqxbenp.supabase.co',key='sb_publishable_mzGxIqSt9sf4GOZdd5lnSQ_UOAEln08';
   const client=window.supabase.createClient(project,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
   async function check(session){
-    const stamp=++epoch;sync.detach();learning?.detach();uid=null;planReady=false;unifiedReady=false;scope='free';authState=session?'A verificar Premium…':'Sem sessão iniciada';render();
+    const stamp=++epoch;medalFilter='all';sync.detach();learning?.detach();uid=null;planReady=false;unifiedReady=false;scope='free';authState=session?'A verificar Premium…':'Sem sessão iniciada';render();
     if(!session)return;
     try{
       const res=await fetch(project+'/functions/v1/premium-quiz',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'status'}),cache:'no-store',signal:AbortSignal.timeout(15000)});
